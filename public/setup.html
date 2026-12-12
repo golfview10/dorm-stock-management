@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ตั้งค่าบัญชี — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background-color: var(--bg-app);
+      margin: 0;
+    }
+    .setup-container {
+      width: 100%;
+      max-width: 500px;
+      padding: 2rem;
+    }
+    .setup-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 2rem;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border-color);
+    }
+    .setup-card button:focus-visible,
+    .setup-card input:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+    @media (max-width: 480px) {
+      .setup-container { padding: 1.25rem; }
+      .setup-card { padding: 1.75rem 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <button class="theme-toggle-corner" onclick="toggleTheme()" title="สลับธีม" aria-label="สลับธีม"></button>
+
+  <div class="setup-container">
+    <div class="setup-card">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <h2 style="margin-bottom: 0.5rem; color: var(--text-primary);">ตั้งค่าบัญชีของคุณ</h2>
+        <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0;">เนื่องจากเป็นการเข้าสู่ระบบครั้งแรก กรุณากรอกข้อมูลส่วนตัวและเปลี่ยนรหัสผ่านเพื่อความปลอดภัย</p>
+      </div>
+
+      <form id="setupForm" onsubmit="handleSetup(event)">
+        <div class="form-group">
+          <label class="form-label">ชื่อ-นามสกุล <span class="text-danger">*</span></label>
+          <input type="text" class="form-input" id="name" placeholder="ชื่อจริง นามสกุล" required autofocus>
+        </div>
+        
+        <div class="form-group">
+          <label class="form-label">รหัสผ่านใหม่ <span class="text-danger">*</span></label>
+          <input type="password" class="form-input" id="newPassword" placeholder="ตั้งรหัสผ่านใหม่อย่างน้อย 6 ตัวอักษร" minlength="6" required>
+        </div>
+
+        <div style="padding: 1rem; background: var(--bg-app); border-radius: var(--radius-md); margin-bottom: 1.5rem; border: 1px solid var(--border-color);">
+          <p style="font-size: 0.9rem; font-weight: 600; margin-top: 0; margin-bottom: 0.5rem; color: var(--text-accent);">คำถามรักษาความปลอดภัย</p>
+          <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem; margin-top: 0;">ใช้สำหรับยืนยันตัวตนในกรณีลืมรหัสผ่าน</p>
+          
+          <div class="form-group">
+            <label class="form-label">ตั้งคำถาม <span class="text-danger">*</span></label>
+            <input type="text" class="form-input" id="secQuestion" placeholder="เช่น รหัสพนักงานของคุณคืออะไร?, สัตว์เลี้ยงตัวแรกชื่ออะไร?" required>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">คำตอบ <span class="text-danger">*</span></label>
+            <input type="text" class="form-input" id="secAnswer" placeholder="คำตอบของคุณ" required>
+          </div>
+        </div>
+        
+        <div id="setupError" class="text-danger mb-1" style="font-size: 0.85rem; text-align: center; display: none;"></div>
+        
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; justify-content: center;" id="btnSetup">
+          บันทึกข้อมูลและเข้าสู่ระบบ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // Update theme toggle icon on load
+    document.addEventListener('DOMContentLoaded', () => updateThemeButtons());
+
+    async function handleSetup(e) {
+      e.preventDefault();
+      
+      const btn = document.getElementById('btnSetup');
+      const errorDiv = document.getElementById('setupError');
+      const name = document.getElementById('name').value.trim();
+      const new_password = document.getElementById('newPassword').value;
+      const security_question = document.getElementById('secQuestion').value.trim();
+      const security_answer = document.getElementById('secAnswer').value.trim();
+
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+      errorDiv.style.display = 'none';
+      let ok = false;
+
+      try {
+        const res = await window.fetch('/api/auth/setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, new_password, security_question, security_answer })
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok) {
+          ok = true;
+          setAuth(data.token, data.user, {
+            allowed_projects: data.allowed_projects,
+            default_project_id: data.default_project_id,
+            technician: data.technician
+          });
+          showToast('ตั้งค่าบัญชีเรียบร้อย ยินดีต้อนรับครับ!', 'success');
+          const targetUrl = (data.user && data.user.role === 'technician') ? '/my-withdrawals.html' : '/';
+          setTimeout(() => {
+            window.location.href = targetUrl;
+          }, 1200);
+        } else {
+          errorDiv.textContent = data.error || 'เกิดข้อผิดพลาด';
+          errorDiv.style.display = 'block';
+        }
+      } catch (err) {
+        errorDiv.textContent = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้';
+        errorDiv.style.display = 'block';
+      }
+      
+      if (!ok) {
+        btn.disabled = false;
+        btn.innerHTML = 'บันทึกข้อมูลและเข้าสู่ระบบ';
+      }
+    }
+  </script>
+</body>
+</html>

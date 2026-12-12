@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>จัดการผู้ใช้งาน — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.22rem 0.58rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .role-admin {
+      background: var(--accent-danger-light);
+      color: var(--text-danger);
+      border-color: var(--accent-danger-border);
+    }
+    .role-staff {
+      background: var(--brand-primary-light);
+      color: var(--text-accent);
+      border-color: var(--brand-primary-border);
+    }
+    .role-technician {
+      background: var(--accent-warning-light);
+      color: var(--text-warning);
+      border-color: var(--accent-warning-border);
+    }
+    .proj-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.16rem 0.48rem;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      margin: 0.12rem 0.2rem 0.12rem 0;
+    }
+    .project-checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 0.5rem;
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 0.65rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+    }
+    .project-checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.42rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      font-size: 0.82rem;
+      color: var(--text-primary);
+    }
+    .project-checkbox-item input[type="checkbox"] {
+      accent-color: var(--brand-primary);
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .project-checkbox-item:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--brand-primary-border);
+    }
+    .project-checkbox-item:has(input:focus-visible) {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+    .role-info-box {
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-md);
+      background: var(--accent-info-light);
+      border: 1px solid var(--accent-info-border);
+      color: var(--text-info);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <button class="mobile-toggle" onclick="toggleSidebar()" id="mobileToggle" aria-label="เปิดเมนู">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+          <div class="brand-icon-wrapper">
+            <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>จัดการสต๊อกหอพัก</span>
+              <span class="brand-badge">PRO</span>
+            </div>
+            <div class="brand-subtitle">ระบบจัดการคลังสินค้า</div>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">เมนูหลัก</div>
+          <a href="/" class="nav-item" id="nav-dashboard">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>แดชบอร์ด</span>
+          </a>
+          <a href="/withdraw.html" class="nav-item" id="nav-withdraw">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="nav-item" id="nav-stock-in">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนสต๊อก</span>
+          </a>
+          <a href="/products.html" class="nav-item" id="nav-products">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+            <span>รายการสินค้า</span>
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">เครื่องมือ</div>
+          <a href="/barcode.html" class="nav-item" id="nav-barcode">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+          <a href="/technicians.html" class="nav-item" id="nav-technicians">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการช่าง</span>
+          </a>
+          <a href="/reports.html" class="nav-item" id="nav-reports">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>รายงาน</span>
+          </a>
+          <a href="/users.html" class="nav-item active" id="nav-users">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการผู้ใช้งาน</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="page-header" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.85rem;">
+          <div class="header-badge">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+          <div>
+            <h1>จัดการผู้ใช้งาน</h1>
+            <p>สร้าง แก้ไข กำหนดสิทธิ์ และควบคุมบัญชีผู้ใช้งานระบบ (เฉพาะ Admin)</p>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>เพิ่มผู้ใช้ใหม่</span>
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>ชื่อ-นามสกุล</th>
+                <th>ระดับสิทธิ์ (Role)</th>
+                <th>โครงการ / สังกัดช่าง</th>
+                <th>ตั้งคำถามปลอดภัย?</th>
+                <th>สถานะ</th>
+                <th style="width: 100px;">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr><td colspan="7" style="text-align: center;">กำลังโหลดข้อมูล...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- User Modal -->
+  <div class="modal-overlay hidden" id="userModalOverlay">
+    <div class="modal" id="userModal" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">เพิ่มผู้ใช้ใหม่</h3>
+        <button class="modal-close" onclick="closeModal()" aria-label="ปิด">&times;</button>
+      </div>
+      
+      <form id="userForm" onsubmit="saveUser(event)">
+        <div class="modal-body">
+          <input type="hidden" id="userId">
+          
+          <div class="form-group">
+            <label class="form-label">ชื่อผู้ใช้งาน (Username) <span class="text-danger">*</span></label>
+            <input type="text" class="form-input" id="username" required>
+            <small class="text-muted" id="usernameHelp">ใช้สำหรับ Login (ไม่สามารถแก้ได้หลังจากสร้างแล้ว)</small>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">รหัสผ่าน (Password) <span id="passReq" class="text-danger">*</span></label>
+            <input type="password" class="form-input" id="password" minlength="6">
+            <small class="text-muted" id="passwordHelp">อย่างน้อย 6 ตัวอักษร</small>
+          </div>
+          
+          <div class="form-group" id="nameGroup">
+            <label class="form-label">ชื่อ-นามสกุล <span class="text-danger">*</span></label>
+            <input type="text" class="form-input" id="name">
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">ระดับสิทธิ์ (Role) <span class="text-danger">*</span></label>
+            <select class="form-select" id="role" required onchange="onRoleChange()">
+              <option value="staff">Staff (พนักงานคลัง)</option>
+              <option value="technician">Technician (ช่างซ่อมบำรุง — พอร์ทัลมือถือ)</option>
+              <option value="admin">Admin (ผู้ดูแลระบบ)</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="staffProjectsGroup" style="display: none;">
+            <label class="form-label">โครงการที่รับผิดชอบ (เลือกได้หลายโครงการ)</label>
+            <div class="project-checkbox-grid" id="projectCheckboxes"></div>
+            <small class="text-muted">เจ้าหน้าที่คลังจะเห็นและจัดการสต๊อกได้เฉพาะโครงการที่กำหนด</small>
+          </div>
+
+          <div class="form-group" id="technicianLinkGroup" style="display: none;">
+            <label class="form-label">ผูกกับรายชื่อช่าง <span class="text-danger">*</span></label>
+            <select class="form-select" id="technicianId">
+              <option value="">-- เลือกช่างซ่อมบำรุง --</option>
+            </select>
+            <small class="text-muted">ช่าง 1 คน ผูกได้ 1 บัญชีผู้ใช้ เพื่อดูประวัติเบิก-คืนของตนเองย้อนหลัง 30 วัน</small>
+          </div>
+
+          <div id="adminRoleNote" class="role-info-box" style="display: none;">
+            ผู้ดูแลระบบ (Admin) สามารถเข้าถึง สลับใช้งาน และจัดการข้อมูลได้ทุกโครงการโดยอัตโนมัติ
+          </div>
+
+          <div id="secGroup" style="padding: 1rem; background: var(--bg-secondary); border-radius: var(--radius-md); margin-bottom: 1rem; border: 1px solid var(--border-color);">
+            <p style="font-size: 0.9rem; font-weight: 600; margin-top: 0; margin-bottom: 0.5rem; color: var(--text-accent);">คำถามรักษาความปลอดภัย (สำหรับลืมรหัสผ่าน)</p>
+            <div class="form-group">
+              <label class="form-label">คำถาม</label>
+              <input type="text" class="form-input" id="secQuestion" placeholder="เช่น: รหัสพนักงานของคุณคืออะไร?">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label">คำตอบ</label>
+              <input type="text" class="form-input" id="secAnswer" placeholder="คำตอบที่ถูกต้อง">
+            </div>
+          </div>
+
+          <div class="form-group" id="statusGroup" style="display: none;">
+            <label class="form-label">สถานะบัญชี</label>
+            <select class="form-select" id="isActive">
+              <option value="1">ปกติ (Active)</option>
+              <option value="0">ระงับการใช้งาน (Inactive)</option>
+            </select>
+          </div>
+          
+          <div id="formError" class="text-danger mb-1" style="font-size: 0.85rem; display: none;"></div>
+        </div>
+        
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="closeModal()">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary" id="btnSave">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // Access Control
+    const user = getUser();
+    if (!user || user.role !== 'admin') {
+      document.body.innerHTML = '<div style="padding: 4rem 2rem; text-align: center; color: var(--text-danger); background: var(--bg-app); min-height: 100vh;"><h1>403 Forbidden</h1><p style="color: var(--text-secondary); margin: 0.75rem 0 1.5rem;">คุณไม่มีสิทธิ์เข้าถึงหน้านี้</p><a href="/" class="btn btn-primary">กลับหน้าแรก</a></div>';
+      setTimeout(() => window.location.href = '/', 3000);
+    }
+
+    let users = [];
+    let allProjects = [];
+    let allTechnicians = [];
+
+    async function loadMetaAndUsers() {
+      await Promise.all([loadUsers(), loadProjectsList(), loadAllTechnicians()]);
+    }
+
+    async function loadProjectsList() {
+      try {
+        const res = await fetch('/api/projects');
+        if (res.ok) {
+          const data = await res.json();
+          allProjects = Array.isArray(data) ? data : (data.projects || []);
+        }
+      } catch (_) {}
+    }
+
+    async function loadAllTechnicians() {
+      try {
+        const res = await fetch('/api/technicians?scope=all');
+        if (res.ok) {
+          const data = await res.json();
+          allTechnicians = Array.isArray(data) ? data : [];
+        }
+      } catch (_) {}
+    }
+
+    async function loadUsers() {
+      try {
+        const res = await fetch('/api/users');
+        if (res.ok) {
+          users = await res.json();
+          renderTable();
+        } else {
+          showToast('ไม่สามารถดึงข้อมูลผู้ใช้ได้', 'error');
+        }
+      } catch (err) {
+        showToast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error');
+      }
+    }
+
+    function renderRoleScopeCell(u) {
+      if (u.role === 'admin') {
+        return '<span class="proj-chip" style="color: var(--text-accent); border-color: var(--brand-primary-border);">ทุกโครงการ (สิทธิ์เต็ม)</span>';
+      }
+      if (u.role === 'technician') {
+        if (u.technician_id) {
+          const emp = u.technician_emp_code ? `[${escapeHtml(u.technician_emp_code)}] ` : '';
+          const proj = u.technician_project_name ? ` <span class="proj-chip">${escapeHtml(u.technician_project_name)}</span>` : '';
+          return `<div>${emp}<strong>${escapeHtml(u.technician_name || '-')}</strong>${proj}</div>`;
+        }
+        return '<span class="text-muted">ยังไม่ผูกกับช่าง</span>';
+      }
+      const projs = Array.isArray(u.projects) ? u.projects : [];
+      if (projs.length === 0) {
+        return '<span class="badge badge-warning">ยังไม่ได้กำหนดโครงการ</span>';
+      }
+      return projs.map(p => `<span class="proj-chip">${escapeHtml(p.code || '')} — ${escapeHtml(p.name || '')}</span>`).join('');
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('tableBody');
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center">ไม่มีข้อมูล</td></tr>';
+        return;
+      }
+
+      let html = '';
+      users.forEach(u => {
+        let roleBadge = '<span class="role-badge role-staff">Staff</span>';
+        if (u.role === 'admin') roleBadge = '<span class="role-badge role-admin">Admin</span>';
+        else if (u.role === 'technician') roleBadge = '<span class="role-badge role-technician">Technician</span>';
+
+        const statusBadge = u.is_active
+          ? '<span class="badge badge-success">ปกติ</span>'
+          : '<span class="badge badge-danger">ระงับ</span>';
+        const hasSec = (u.security_question && u.security_answer)
+          ? '<span class="text-success" style="font-weight: 600;">มี</span>'
+          : '<span class="text-muted">ไม่มี</span>';
+        
+        html += `
+          <tr>
+            <td class="font-medium">${escapeHtml(u.username)}</td>
+            <td>${escapeHtml(u.name)}</td>
+            <td>${roleBadge}</td>
+            <td>${renderRoleScopeCell(u)}</td>
+            <td>${hasSec}</td>
+            <td>${statusBadge}</td>
+            <td>
+              <button class="btn btn-ghost btn-sm" onclick="editUser(${u.id})">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                <span>แก้ไข</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+    }
+
+    function renderProjectCheckboxes(selectedIds = []) {
+      const box = document.getElementById('projectCheckboxes');
+      const idSet = new Set((selectedIds || []).map(Number));
+      if (allProjects.length === 0) {
+        box.innerHTML = '<div class="text-muted" style="font-size: 0.82rem;">ไม่พบรายการโครงการ</div>';
+        return;
+      }
+      box.innerHTML = allProjects.filter(p => p.is_active).map(p => `
+        <label class="project-checkbox-item">
+          <input type="checkbox" name="userProjectIds" value="${p.id}" ${idSet.has(Number(p.id)) ? 'checked' : ''}>
+          <span><strong>${escapeHtml(p.code)}</strong> — ${escapeHtml(p.name)}</span>
+        </label>
+      `).join('');
+    }
+
+    function renderTechnicianOptions(currentTechId = null) {
+      const sel = document.getElementById('technicianId');
+      const currentNum = currentTechId ? Number(currentTechId) : null;
+      let opts = '<option value="">-- เลือกช่างซ่อมบำรุง --</option>';
+      allTechnicians.forEach(t => {
+        const isCurrent = currentNum && Number(t.id) === currentNum;
+        const alreadyTaken = Boolean(t.has_account) && !isCurrent;
+        const label = `[${t.emp_code || '-'}] ${t.name}${t.project_name ? ` (${t.project_name})` : ''}${alreadyTaken ? ' — มีบัญชีแล้ว' : ''}`;
+        opts += `<option value="${t.id}" ${isCurrent ? 'selected' : ''} ${alreadyTaken ? 'disabled' : ''}>${escapeHtml(label)}</option>`;
+      });
+      sel.innerHTML = opts;
+    }
+
+    function onRoleChange() {
+      const role = document.getElementById('role').value;
+      document.getElementById('staffProjectsGroup').style.display = role === 'staff' ? 'block' : 'none';
+      document.getElementById('technicianLinkGroup').style.display = role === 'technician' ? 'block' : 'none';
+      document.getElementById('adminRoleNote').style.display = role === 'admin' ? 'block' : 'none';
+      document.getElementById('technicianId').required = (role === 'technician');
+    }
+
+    function openModal() {
+      document.getElementById('userModalOverlay').classList.remove('hidden');
+      
+      document.getElementById('modalTitle').textContent = 'เพิ่มผู้ใช้งานใหม่';
+      document.getElementById('userForm').reset();
+      document.getElementById('userId').value = '';
+      
+      document.getElementById('username').readOnly = false;
+      document.getElementById('username').style.backgroundColor = '';
+      document.getElementById('usernameHelp').style.display = 'block';
+      
+      document.getElementById('password').required = true;
+      document.getElementById('passReq').style.display = 'inline';
+      document.getElementById('passwordHelp').textContent = 'อย่างน้อย 6 ตัวอักษร (จำเป็น)';
+      
+      document.getElementById('nameGroup').style.display = 'none';
+      document.getElementById('name').required = false;
+      
+      document.getElementById('secGroup').style.display = 'none';
+      document.getElementById('statusGroup').style.display = 'none';
+      document.getElementById('role').disabled = false;
+      document.getElementById('role').value = 'staff';
+      document.getElementById('formError').style.display = 'none';
+
+      const defaultProj = allProjects.find(p => p.is_default) || allProjects[0];
+      renderProjectCheckboxes(defaultProj ? [defaultProj.id] : []);
+      renderTechnicianOptions(null);
+      onRoleChange();
+    }
+
+    function editUser(id) {
+      const u = users.find(x => x.id === id);
+      if (!u) return;
+
+      openModal();
+      document.getElementById('modalTitle').textContent = 'แก้ไขข้อมูลผู้ใช้งาน';
+      document.getElementById('userId').value = u.id;
+      
+      document.getElementById('username').value = u.username;
+      document.getElementById('username').readOnly = true;
+      document.getElementById('username').style.backgroundColor = 'var(--bg-app)';
+      document.getElementById('usernameHelp').style.display = 'none';
+      
+      document.getElementById('password').required = false;
+      document.getElementById('passReq').style.display = 'none';
+      document.getElementById('passwordHelp').textContent = 'ปล่อยว่างไว้หากไม่ต้องการเปลี่ยนรหัสผ่าน';
+      
+      document.getElementById('nameGroup').style.display = 'block';
+      document.getElementById('name').required = true;
+      document.getElementById('name').value = u.name;
+      
+      document.getElementById('secGroup').style.display = 'block';
+      document.getElementById('role').value = u.role;
+      document.getElementById('secQuestion').value = u.security_question || '';
+      document.getElementById('secAnswer').value = u.security_answer || '';
+      
+      document.getElementById('isActive').value = u.is_active ? "1" : "0";
+
+      renderProjectCheckboxes(u.project_ids || (u.projects || []).map(p => p.id));
+      renderTechnicianOptions(u.technician_id || null);
+      onRoleChange();
+      
+      if (u.username === user.username) {
+        document.getElementById('statusGroup').style.display = 'none';
+        document.getElementById('role').disabled = true;
+      } else {
+        document.getElementById('statusGroup').style.display = 'block';
+        document.getElementById('role').disabled = false;
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('userModalOverlay').classList.add('hidden');
+    }
+
+    async function saveUser(e) {
+      e.preventDefault();
+      
+      const id = document.getElementById('userId').value;
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const name = document.getElementById('name').value.trim();
+      const role = document.getElementById('role').value;
+      const security_question = document.getElementById('secQuestion').value.trim();
+      const security_answer = document.getElementById('secAnswer').value.trim();
+      const is_active = parseInt(document.getElementById('isActive').value, 10);
+      
+      const btn = document.getElementById('btnSave');
+      const error = document.getElementById('formError');
+      
+      btn.disabled = true;
+      error.style.display = 'none';
+
+      const payload = { role };
+      if (!id) {
+        payload.username = username;
+        payload.password = password;
+      } else {
+        payload.name = name;
+        payload.security_question = security_question;
+        payload.security_answer = security_answer;
+        if (password) payload.password = password;
+        if (document.getElementById('statusGroup').style.display !== 'none') {
+          payload.is_active = is_active;
+        }
+        if (!document.getElementById('role').disabled) {
+          payload.role = role;
+        }
+      }
+
+      if (role === 'staff') {
+        const checked = Array.from(document.querySelectorAll('input[name="userProjectIds"]:checked'))
+          .map(el => parseInt(el.value, 10))
+          .filter(n => !Number.isNaN(n));
+        payload.project_ids = checked;
+      } else if (role === 'technician') {
+        const techVal = document.getElementById('technicianId').value;
+        if (!techVal) {
+          error.textContent = 'กรุณาเลือกรายชื่อช่างซ่อมบำรุงที่ต้องการผูกบัญชี';
+          error.style.display = 'block';
+          btn.disabled = false;
+          return;
+        }
+        payload.technician_id = parseInt(techVal, 10);
+      }
+
+      try {
+        const url = id ? '/api/users/' + id : '/api/users';
+        const method = id ? 'PUT' : 'POST';
+        
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        
+        const data = await res.json();
+        if (res.ok) {
+          showToast(id ? 'อัปเดตข้อมูลสำเร็จ' : 'สร้างผู้ใช้สำเร็จ', 'success');
+          closeModal();
+          await Promise.all([loadUsers(), loadAllTechnicians()]);
+        } else {
+          error.textContent = data.error || 'เกิดข้อผิดพลาด';
+          error.style.display = 'block';
+        }
+      } catch (err) {
+        error.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+        error.style.display = 'block';
+      }
+      
+      btn.disabled = false;
+    }
+
+    // Init
+    if (user && user.role === 'admin') {
+      loadMetaAndUsers();
+      
+      document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+      setTimeout(() => {
+        const nav = document.getElementById('nav-users');
+        if (nav) nav.classList.add('active');
+      }, 100);
+    }
+  </script>
+</body>
+</html>

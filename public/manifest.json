@@ -1,0 +1,19 @@
+{
+  "name": "จัดการสต๊อกหอพัก — ระบบจัดการคลังสินค้า",
+  "short_name": "จัดการสต๊อกหอพัก",
+  "description": "ระบบจัดการคลังสินค้า เบิก-คืนสต็อก และตรวจสอบรายการเบิกช่างแบบเรียลไทม์",
+  "start_url": "/login.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#2563eb",
+  "background_color": "#0b1120",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64 48x48 32x32 16x16",
+      "type": "image/x-icon"
+    }
+  ]
+}

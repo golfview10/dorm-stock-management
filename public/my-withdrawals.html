@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1120" id="themeColorMeta">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="พอร์ทัลช่างซ่อมบำรุง — ประวัติการเบิกและคืนอุปกรณ์">
+  <title>ประวัติการเบิกของฉัน — จัดการสต๊อกหอพัก</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    :root {
+      --portal-max-w: 640px;
+      --portal-bar-h: 64px;
+      --portal-bottom-h: 72px;
+    }
+
+    body.portal-body {
+      min-height: 100dvh;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      padding-bottom: calc(var(--portal-bottom-h) + env(safe-area-inset-bottom, 0px) + 1rem);
+    }
+
+    /* Sticky Top Bar */
+    .portal-top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      background: rgba(11, 17, 32, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-color);
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    [data-theme="light"] .portal-top-bar {
+      background: rgba(255, 255, 255, 0.92);
+    }
+
+    .portal-top-inner {
+      max-width: var(--portal-max-w);
+      margin: 0 auto;
+      padding: 0.65rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .portal-user-meta {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .portal-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--brand-primary), #1d4ed8);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+    }
+
+    .portal-user-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .portal-user-name {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .portal-user-badges {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      margin-top: 0.15rem;
+    }
+
+    .portal-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+    .portal-chip-code {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--text-accent);
+      background: var(--brand-primary-light);
+      border-color: var(--brand-primary-border);
+    }
+    .portal-chip-proj {
+      color: var(--text-success);
+      background: var(--accent-success-light);
+      border-color: var(--accent-success-border);
+      max-width: 150px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .portal-top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+
+    .portal-top-bar .theme-toggle-corner,
+    .portal-icon-btn {
+      position: static;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+    .portal-top-bar .theme-toggle-corner:hover,
+    .portal-icon-btn:hover {
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
+      border-color: var(--border-focus);
+    }
+    .portal-top-bar .theme-toggle-corner:focus-visible,
+    .portal-icon-btn:focus-visible,
+    .hero-card-tappable:focus-visible,
+    .seg-tab-btn:focus-visible,
+    .status-pill:focus-visible,
+    .withdrawal-card-trigger:focus-visible,
+    .portal-search-clear:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+    .portal-logout-btn {
+      color: var(--text-danger);
+      border-color: var(--accent-danger-border);
+      background: var(--accent-danger-light);
+    }
+    .portal-logout-btn:hover {
+      background: var(--accent-danger-hover);
+      color: #ffffff;
+      border-color: var(--accent-danger-hover);
+    }
+
+    /* Main Container */
+    .portal-container {
+      max-width: var(--portal-max-w);
+      margin: 0 auto;
+      padding: 0.9rem 1rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    /* Live indicator row */
+    .portal-status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .live-dot-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-weight: 600;
+      color: var(--text-success);
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-success);
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.8);
+    }
+
+    /* 2x2 Hero Summary Grid */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.65rem;
+    }
+
+    .hero-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 0.85rem 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      text-align: left;
+      font-family: inherit;
+      box-shadow: var(--shadow-xs);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+    }
+
+    .hero-card-tappable {
+      cursor: pointer;
+      position: relative;
+    }
+    .hero-card-tappable:hover {
+      border-color: var(--border-focus);
+    }
+    .hero-card-tappable.is-active {
+      border-color: var(--accent-warning);
+      background: var(--accent-warning-light);
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+    }
+    .hero-card-tappable.is-active .hero-card-head {
+      color: var(--text-warning);
+    }
+
+    .hero-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .hero-card-val {
+      font-size: 1.45rem;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      margin-top: 0.15rem;
+    }
+
+    .hero-card-sub {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hero-card-range .hero-card-val {
+      font-size: 0.92rem;
+      line-height: 1.3;
+      margin-top: 0.25rem;
+    }
+
+    /* Segmented Period Tabs */
+    .segmented-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-tab-btn {
+      min-height: 44px;
+      border: none;
+      border-radius: calc(var(--radius-md) - 3px);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .seg-tab-btn:hover:not(.active) {
+      color: var(--text-primary);
+      background: var(--bg-surface-hover);
+    }
+    .seg-tab-btn.active {
+      background: var(--brand-primary-hover);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+    }
+
+    /* Status Filter Pills + Search */
+    .status-pills-scroll {
+      display: flex;
+      gap: 0.45rem;
+      overflow-x: auto;
+      padding-bottom: 0.2rem;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .status-pills-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 44px;
+      padding: 0.42rem 0.9rem;
+      border-radius: 9999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+    .status-pill:hover:not(.active) {
+      border-color: var(--border-focus);
+      color: var(--text-primary);
+    }
+    .status-pill.active {
+      background: var(--brand-primary-hover);
+      border-color: var(--brand-primary-hover);
+      color: #ffffff;
+    }
+    .status-pill-count {
+      font-size: 0.72rem;
+      padding: 0.08rem 0.42rem;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.18);
+      color: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+    .status-pill.active .status-pill-count {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .portal-search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .portal-search-icon {
+      position: absolute;
+      left: 0.85rem;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+    }
+    .portal-search-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.55rem 2.6rem 0.55rem 2.5rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .portal-search-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+    }
+    .portal-search-clear {
+      position: absolute;
+      right: 0.5rem;
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .portal-search-clear.hidden {
+      display: none;
+    }
+
+    /* Timeline Date Groups & Cards */
+    .timeline-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .timeline-date-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.25rem 0.15rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .withdrawal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-xs);
+      transition: border-color 0.15s ease;
+    }
+    .withdrawal-card.is-expanded {
+      border-color: var(--brand-primary-border);
+    }
+
+    .withdrawal-card-trigger {
+      width: 100%;
+      background: transparent;
+      border: none;
+      padding: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .withdrawal-thumb {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+
+    .withdrawal-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .withdrawal-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .withdrawal-product-name {
+      font-size: 0.94rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .withdrawal-code-time {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+    .withdrawal-code-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      color: var(--text-accent);
+    }
+
+    .withdrawal-counts-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.15rem;
+      flex-wrap: wrap;
+    }
+
+    .withdrawal-qty-pills {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+
+    .qty-mini {
+      padding: 0.12rem 0.45rem;
+      border-radius: 6px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .qty-mini-pending {
+      background: var(--accent-danger-light);
+      border-color: var(--accent-danger-border);
+      color: var(--text-danger);
+    }
+    .qty-mini-returned {
+      background: var(--accent-success-light);
+      border-color: var(--accent-success-border);
+      color: var(--text-success);
+    }
+
+    .withdrawal-chevron {
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+    .withdrawal-card.is-expanded .withdrawal-chevron {
+      transform: rotate(180deg);
+      color: var(--text-accent);
+    }
+
+    /* Expandable Details Drawer */
+    .withdrawal-details {
+      display: none;
+      padding: 0 0.9rem 0.9rem;
+      border-top: 1px solid var(--border-subtle);
+      background: var(--bg-secondary);
+    }
+    .withdrawal-card.is-expanded .withdrawal-details {
+      display: block;
+    }
+
+    .detail-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.55rem;
+      padding: 0.75rem 0;
+      font-size: 0.8rem;
+    }
+    .detail-meta-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+    .detail-meta-val {
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-top: 0.1rem;
+      word-break: break-word;
+    }
+
+    .returns-history-box {
+      border-top: 1px dashed var(--border-color);
+      padding-top: 0.65rem;
+    }
+    .returns-history-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 0.45rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .return-item-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.5rem 0.65rem;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 0.4rem;
+      font-size: 0.8rem;
+    }
+    .return-item-row:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Sticky Bottom Action Bar */
+    .portal-bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 95;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-color);
+      padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+    }
+    [data-theme="light"] .portal-bottom-bar {
+      background: rgba(255, 255, 255, 0.95);
+    }
+
+    .portal-bottom-inner {
+      max-width: var(--portal-max-w);
+      margin: 0 auto;
+      display: flex;
+      gap: 0.65rem;
+    }
+    .portal-bottom-btn {
+      min-height: 46px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+    .portal-bottom-btn-main {
+      flex: 2;
+    }
+    .portal-bottom-btn-refresh {
+      flex: 1;
+    }
+
+    @keyframes spinIcon {
+      to { transform: rotate(360deg); }
+    }
+    .is-spinning {
+      animation: spinIcon 0.7s linear infinite;
+    }
+
+    /* Crisp White Barcode Pass Card inside Modal */
+    .tech-pass-card {
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 14px;
+      padding: 1.25rem 1rem;
+      text-align: center;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    }
+    .tech-pass-proj {
+      display: inline-block;
+      padding: 0.18rem 0.65rem;
+      border-radius: 9999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    .tech-pass-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .tech-pass-dept {
+      font-size: 0.82rem;
+      color: #475569;
+      margin-top: 0.15rem;
+    }
+    .tech-pass-barcode-wrap {
+      margin: 1rem auto 0.35rem;
+      padding: 0.65rem 0.5rem;
+      background: #ffffff;
+      border-radius: 10px;
+      border: 1px dashed #cbd5e1;
+      display: flex;
+      justify-content: center;
+      overflow-x: auto;
+    }
+    .tech-pass-barcode-wrap svg {
+      max-width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body class="portal-body">
+  <!-- Sticky Top Bar -->
+  <header class="portal-top-bar">
+    <div class="portal-top-inner">
+      <div class="portal-user-meta">
+        <div class="portal-avatar" id="techAvatar">T</div>
+        <div class="portal-user-text">
+          <div class="portal-user-name" id="techName">กำลังโหลด...</div>
+          <div class="portal-user-badges">
+            <span class="portal-chip portal-chip-code" id="techEmpCode">-</span>
+            <span class="portal-chip portal-chip-proj" id="techProjectBadge">-</span>
+          </div>
+        </div>
+      </div>
+      <div class="portal-top-actions">
+        <button type="button" class="theme-toggle-corner" onclick="toggleTheme()" title="สลับธีม" aria-label="สลับธีม"></button>
+        <button type="button" class="portal-icon-btn portal-logout-btn" onclick="confirmLogout()" title="ออกจากระบบ" aria-label="ออกจากระบบ">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="portal-container">
+    <!-- Status & Live indicator -->
+    <div class="portal-status-strip">
+      <span class="live-dot-badge" id="liveBadge">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span>อัปเดตอัตโนมัติ (ย้อนหลังสูงสุด 30 วัน)</span>
+      </span>
+      <span id="lastUpdatedLabel">-</span>
+    </div>
+
+    <!-- 2x2 Hero Summary Cards -->
+    <section class="hero-grid" aria-label="สรุปการเบิกและคืนอุปกรณ์">
+      <div class="hero-card">
+        <div class="hero-card-head">
+          <span>เบิกทั้งหมด</span>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <div class="hero-card-val text-accent" id="sumTotalWithdrawals">0</div>
+        <div class="hero-card-sub" id="sumTotalQty">รวม 0 ชิ้น</div>
+      </div>
+
+      <button type="button" class="hero-card hero-card-tappable" id="cardPendingFilter" onclick="togglePendingCardFilter()" title="แตะเพื่อกรองรายการค้างคืน">
+        <div class="hero-card-head">
+          <span>ค้างคืน / รอคืน</span>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+        </div>
+        <div class="hero-card-val text-warning" id="sumPendingCount">0</div>
+        <div class="hero-card-sub" id="sumPendingQty">ค้าง 0 ชิ้น (แตะเพื่อกรอง)</div>
+      </button>
+
+      <div class="hero-card">
+        <div class="hero-card-head">
+          <span>คืนแล้ว</span>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+        </div>
+        <div class="hero-card-val text-success" id="sumReturnedQty">0</div>
+        <div class="hero-card-sub">ชิ้นที่ส่งคืนคลังแล้ว</div>
+      </div>
+
+      <div class="hero-card hero-card-range">
+        <div class="hero-card-head">
+          <span>ช่วงข้อมูลที่แสดง</span>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+        </div>
+        <div class="hero-card-val" id="sumDateRange">-</div>
+        <div class="hero-card-sub" id="sumPeriodLabel">ย้อนหลัง 30 วัน</div>
+      </div>
+    </section>
+
+    <!-- Segmented Period Tabs -->
+    <div class="segmented-tabs" role="tablist" aria-label="เลือกช่วงเวลา">
+      <button type="button" class="seg-tab-btn" data-period="month" onclick="setPeriod('month')">เดือนนี้</button>
+      <button type="button" class="seg-tab-btn active" data-period="30d" onclick="setPeriod('30d')">ย้อนหลัง 30 วัน</button>
+      <button type="button" class="seg-tab-btn" data-period="7d" onclick="setPeriod('7d')">7 วัน</button>
+    </div>
+
+    <!-- Horizontal Scrollable Status Pills -->
+    <div class="status-pills-scroll" role="group" aria-label="กรองตามสถานะการคืน">
+      <button type="button" class="status-pill active" data-status="all" onclick="setStatus('all')">
+        <span>ทั้งหมด</span>
+        <span class="status-pill-count" id="pillCountAll">0</span>
+      </button>
+      <button type="button" class="status-pill" data-status="pending" onclick="setStatus('pending')">
+        <span>ยังไม่คืน</span>
+        <span class="status-pill-count" id="pillCountPending">0</span>
+      </button>
+      <button type="button" class="status-pill" data-status="partial" onclick="setStatus('partial')">
+        <span>คืนบางส่วน</span>
+        <span class="status-pill-count" id="pillCountPartial">0</span>
+      </button>
+      <button type="button" class="status-pill" data-status="returned" onclick="setStatus('returned')">
+        <span>คืนครบแล้ว</span>
+        <span class="status-pill-count" id="pillCountReturned">0</span>
+      </button>
+    </div>
+
+    <!-- Search Input -->
+    <div class="portal-search-box">
+      <span class="portal-search-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+      </span>
+      <input type="search" class="portal-search-input" id="searchInput" placeholder="ค้นหารหัสหรือชื่อสินค้า..." oninput="onSearchInput()">
+      <button type="button" class="portal-search-clear hidden" id="btnClearSearch" onclick="clearSearch()" aria-label="ล้างคำค้นหา">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Timeline List -->
+    <section id="timelineContainer" aria-live="polite">
+      <div class="loading-overlay">
+        <div class="loading-spinner"></div>
+        <span>กำลังโหลดประวัติการเบิก...</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sticky Bottom Action Bar -->
+  <nav class="portal-bottom-bar" aria-label="คำสั่งด่วน">
+    <div class="portal-bottom-inner">
+      <button type="button" class="btn btn-primary portal-bottom-btn portal-bottom-btn-main" onclick="openBarcodeModal()">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 5v14"></path>
+          <path d="M8 5v14"></path>
+          <path d="M12 5v14"></path>
+          <path d="M17 5v14"></path>
+          <path d="M21 5v14"></path>
+        </svg>
+        <span>บัตรบาร์โค้ดของฉัน</span>
+      </button>
+      <button type="button" class="btn btn-ghost portal-bottom-btn portal-bottom-btn-refresh" id="btnRefresh" onclick="loadMyWithdrawals(true)">
+        <svg id="refreshIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        <span>รีเฟรช</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Barcode Pass Modal -->
+  <div class="modal-overlay hidden" id="barcodeModal">
+    <div class="modal" style="max-width: 400px;">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <line x1="7" y1="8" x2="7" y2="16"></line>
+            <line x1="11" y1="8" x2="11" y2="16"></line>
+            <line x1="15" y1="8" x2="15" y2="16"></line>
+          </svg>
+          <span>บัตรบาร์โค้ดพนักงาน</span>
+        </h3>
+        <button type="button" class="modal-close" onclick="closeBarcodeModal()" aria-label="ปิด">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="tech-pass-card">
+          <div class="tech-pass-proj" id="passProjectLabel">คลังสินค้า</div>
+          <div class="tech-pass-name" id="passTechName">-</div>
+          <div class="tech-pass-dept" id="passTechDept">-</div>
+          <div class="tech-pass-barcode-wrap">
+            <svg id="techBarcodeSvg"></svg>
+          </div>
+          <div style="font-size: 0.74rem; color: #475569; margin-top: 0.4rem;">
+            ยื่นหน้าจอนี้ให้เจ้าหน้าที่คลังสแกนเมื่อเบิกหรือคืนอุปกรณ์
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" style="width: 100%;" onclick="closeBarcodeModal()">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/JsBarcode.all.min.js"></script>
+  <script src="/js/app.js"></script>
+  <script>
+    // Role guard: allow technician only
+    (function enforceTechnicianOnly() {
+      const u = typeof getUser === 'function' ? getUser() : null;
+      if (u && u.role !== 'technician') {
+        window.location.replace('/');
+      }
+    })();
+
+    const SVG_BOX = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>';
+    const SVG_CHEVRON = '<svg class="withdrawal-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>';
+    const SVG_RETURN = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 14 4 9 9 4"></polyline><path d="M20 20v-7a4 4 0 0 0-4-4H4"></path></svg>';
+
+    let currentPeriod = '30d';
+    let currentStatus = 'all'; // 'all' | 'pending' | 'partial' | 'returned' | 'unreturned'
+    let currentSearch = '';
+    let searchTimer = null;
+    let portalData = null;
+    const expandedIds = new Set();
+    let sseDisconnect = null;
+
+    function syncThemeColorMeta() {
+      const meta = document.getElementById('themeColorMeta');
+      if (!meta) return;
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      meta.setAttribute('content', isLight ? '#f1f5f9' : '#0b1120');
+    }
+
+    // Wrap toggleTheme to keep meta[name="theme-color"] updated
+    const _origToggleTheme = window.toggleTheme;
+    if (typeof _origToggleTheme === 'function') {
+      window.toggleTheme = function() {
+        _origToggleTheme();
+        syncThemeColorMeta();
+      };
+    }
+
+    function parseUtcDate(str) {
+      if (!str) return null;
+      const s = String(str).trim();
+      const iso = s.includes('T') ? s : s.replace(' ', 'T') + (s.endsWith('Z') ? '' : 'Z');
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function toBangkokDateKey(dateObj) {
+      if (!dateObj) return 'unknown';
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Bangkok',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(dateObj);
+      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      return `${map.year}-${map.month}-${map.day}`;
+    }
+
+    function formatBangkokTime(dateObj) {
+      if (!dateObj) return '-';
+      return dateObj.toLocaleTimeString('th-TH', {
+        timeZone: 'Asia/Bangkok',
+        hour: '2-digit',
+        minute: '2-digit'
+      }) + ' น.';
+    }
+
+    function formatBangkokDateTime(str) {
+      const d = parseUtcDate(str);
+      if (!d) return '-';
+      return d.toLocaleString('th-TH', {
+        timeZone: 'Asia/Bangkok',
+        day: '2-digit',
+        month: 'short',
+        year: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function formatShortThaiDate(ymd) {
+      if (!ymd) return '-';
+      const d = new Date(`${ymd}T00:00:00+07:00`);
+      if (Number.isNaN(d.getTime())) return ymd;
+      return d.toLocaleDateString('th-TH', {
+        timeZone: 'Asia/Bangkok',
+        day: 'numeric',
+        month: 'short',
+        year: '2-digit'
+      });
+    }
+
+    function formatGroupDateHeading(ymd) {
+      if (!ymd || ymd === 'unknown') return 'ไม่ระบุวันที่';
+      const nowKey = toBangkokDateKey(new Date());
+      const yestDate = new Date(Date.now() - 86400000);
+      const yestKey = toBangkokDateKey(yestDate);
+      const d = new Date(`${ymd}T00:00:00+07:00`);
+      const formatted = Number.isNaN(d.getTime()) ? ymd : d.toLocaleDateString('th-TH', {
+        timeZone: 'Asia/Bangkok',
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+      if (ymd === nowKey) return `วันนี้ • ${formatted}`;
+      if (ymd === yestKey) return `เมื่อวาน • ${formatted}`;
+      return formatted;
+    }
+
+    function seedInitialUserHeader() {
+      const user = getUser();
+      if (user) {
+        const name = user.name || user.username || 'ช่าง';
+        document.getElementById('techName').textContent = name;
+        document.getElementById('techAvatar').textContent = name.trim().charAt(0).toUpperCase() || 'T';
+      }
+      try {
+        const techCached = JSON.parse(localStorage.getItem('stock_technician') || 'null');
+        if (techCached) {
+          if (techCached.name) {
+            document.getElementById('techName').textContent = techCached.name;
+            document.getElementById('techAvatar').textContent = techCached.name.trim().charAt(0).toUpperCase();
+          }
+          if (techCached.emp_code) {
+            document.getElementById('techEmpCode').textContent = techCached.emp_code;
+          }
+        }
+      } catch (_) {}
+    }
+
+    function setPeriod(period) {
+      currentPeriod = period;
+      document.querySelectorAll('.seg-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.period === period);
+      });
+      const labels = {
+        month: 'เดือนปัจจุบัน (สูงสุด 30 วัน)',
+        '30d': 'ย้อนหลัง 30 วัน',
+        '7d': 'ย้อนหลัง 7 วัน'
+      };
+      document.getElementById('sumPeriodLabel').textContent = labels[period] || '';
+      loadMyWithdrawals();
+    }
+
+    function setStatus(status) {
+      currentStatus = status;
+      document.querySelectorAll('.status-pill').forEach(pill => {
+        pill.classList.toggle('active', pill.dataset.status === status);
+      });
+      document.getElementById('cardPendingFilter').classList.toggle('is-active', status === 'unreturned');
+      loadMyWithdrawals();
+    }
+
+    function togglePendingCardFilter() {
+      if (currentStatus === 'unreturned') {
+        setStatus('all');
+      } else {
+        currentStatus = 'unreturned';
+        document.querySelectorAll('.status-pill').forEach(pill => {
+          pill.classList.toggle('active', pill.dataset.status === 'pending' || pill.dataset.status === 'partial');
+        });
+        document.getElementById('cardPendingFilter').classList.add('is-active');
+        loadMyWithdrawals();
+      }
+    }
+
+    function onSearchInput() {
+      const input = document.getElementById('searchInput');
+      const val = input.value.trim();
+      document.getElementById('btnClearSearch').classList.toggle('hidden', val.length === 0);
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        currentSearch = val;
+        loadMyWithdrawals();
+      }, 280);
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      input.value = '';
+      document.getElementById('btnClearSearch').classList.add('hidden');
+      currentSearch = '';
+      loadMyWithdrawals();
+      input.focus();
+    }
+
+    async function loadMyWithdrawals(showManualFeedback = false) {
+      const refreshIcon = document.getElementById('refreshIcon');
+      const btnRefresh = document.getElementById('btnRefresh');
+      if (refreshIcon) refreshIcon.classList.add('is-spinning');
+      if (btnRefresh) btnRefresh.disabled = true;
+
+      const apiStatus = currentStatus === 'unreturned' ? 'all' : currentStatus;
+      const params = new URLSearchParams({
+        period: currentPeriod,
+        status: apiStatus
+      });
+      if (currentSearch) params.set('search', currentSearch);
+
+      try {
+        const res = await fetch(`/api/me/withdrawals?${params.toString()}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'ไม่สามารถโหลดข้อมูลได้');
+        }
+        portalData = data;
+        renderPortalHeader(data);
+        renderSummaryCards(data);
+        renderTimeline(data.items || []);
+        document.getElementById('lastUpdatedLabel').textContent = `อัปเดต ${formatBangkokTime(new Date())}`;
+        if (showManualFeedback) {
+          showToast('รีเฟรชข้อมูลล่าสุดแล้ว', 'success', 2000);
+        }
+      } catch (err) {
+        console.error('Portal load error:', err);
+        document.getElementById('timelineContainer').innerHTML = `
+          <div class="empty-state" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+            <div class="empty-state-title text-danger">โหลดข้อมูลไม่สำเร็จ</div>
+            <div class="empty-state-desc">${escapeHtml(err.message || 'กรุณาลองใหม่อีกครั้ง')}</div>
+          </div>
+        `;
+      } finally {
+        if (refreshIcon) refreshIcon.classList.remove('is-spinning');
+        if (btnRefresh) btnRefresh.disabled = false;
+      }
+    }
+
+    function renderPortalHeader(data) {
+      const tech = data.technician || {};
+      const proj = data.project || {};
+
+      if (tech.name) {
+        document.getElementById('techName').textContent = tech.name;
+        document.getElementById('techAvatar').textContent = tech.name.trim().charAt(0).toUpperCase() || 'T';
+      }
+      if (tech.emp_code) {
+        document.getElementById('techEmpCode').textContent = tech.emp_code;
+      }
+      const projBadge = document.getElementById('techProjectBadge');
+      if (proj.name) {
+        projBadge.textContent = proj.code ? `${proj.code} • ${proj.name}` : proj.name;
+      } else {
+        projBadge.textContent = 'คลังสินค้า';
+      }
+    }
+
+    function renderSummaryCards(data) {
+      const s = data.summary || {};
+      const dr = data.dateRange || {};
+      const unreturnedCount = (Number(s.pendingCount) || 0) + (Number(s.partialCount) || 0);
+
+      document.getElementById('sumTotalWithdrawals').textContent = formatNumber(s.totalWithdrawals || 0);
+      document.getElementById('sumTotalQty').textContent = `รวม ${formatNumber(s.totalQty || 0)} ชิ้น`;
+
+      document.getElementById('sumPendingCount').textContent = formatNumber(unreturnedCount);
+      document.getElementById('sumPendingQty').textContent = unreturnedCount > 0
+        ? `ค้าง ${formatNumber(s.pendingQty || 0)} ชิ้น (แตะเพื่อกรอง)`
+        : 'ไม่มีรายการค้างคืน';
+
+      document.getElementById('sumReturnedQty').textContent = formatNumber(s.returnedQty || 0);
+
+      if (dr.startDate && dr.endDate) {
+        document.getElementById('sumDateRange').textContent = `${formatShortThaiDate(dr.startDate)} – ${formatShortThaiDate(dr.endDate)}`;
+      }
+
+      document.getElementById('pillCountAll').textContent = formatNumber(s.totalWithdrawals || 0);
+      document.getElementById('pillCountPending').textContent = formatNumber(s.pendingCount || 0);
+      document.getElementById('pillCountPartial').textContent = formatNumber(s.partialCount || 0);
+      document.getElementById('pillCountReturned').textContent = formatNumber(s.returnedCount || 0);
+    }
+
+    function getStatusBadgeHtml(status) {
+      if (status === 'returned') {
+        return '<span class="badge badge-success">คืนครบแล้ว</span>';
+      }
+      if (status === 'partial') {
+        return '<span class="badge badge-warning">คืนบางส่วน</span>';
+      }
+      return '<span class="badge badge-danger">ยังไม่คืน</span>';
+    }
+
+    function renderTimeline(rawItems) {
+      const container = document.getElementById('timelineContainer');
+      const items = currentStatus === 'unreturned'
+        ? rawItems.filter(it => it.status === 'pending' || it.status === 'partial')
+        : rawItems;
+
+      if (!items || items.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-lg); padding: 2.25rem 1.25rem;">
+            <div class="empty-state-icon">${SVG_BOX}</div>
+            <div class="empty-state-title">ไม่พบรายการเบิกอุปกรณ์</div>
+            <div class="empty-state-desc">ลองเปลี่ยนช่วงเวลา หรือตัวกรองสถานะด้านบน</div>
+          </div>
+        `;
+        return;
+      }
+
+      // Group by Bangkok date (preserving API sort order)
+      const groups = [];
+      const groupMap = new Map();
+      items.forEach(item => {
+        const d = parseUtcDate(item.created_at);
+        const key = toBangkokDateKey(d);
+        if (!groupMap.has(key)) {
+          const group = { key, items: [] };
+          groupMap.set(key, group);
+          groups.push(group);
+        }
+        groupMap.get(key).items.push(item);
+      });
+
+      container.innerHTML = groups.map(group => {
+        const cardsHtml = group.items.map(item => renderWithdrawalCard(item)).join('');
+        return `
+          <div class="timeline-group">
+            <div class="timeline-date-header">
+              <span>${escapeHtml(formatGroupDateHeading(group.key))}</span>
+              <span class="portal-chip">${formatNumber(group.items.length)} รายการ</span>
+            </div>
+            ${cardsHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderWithdrawalCard(item) {
+      const isExpanded = expandedIds.has(item.id);
+      const d = parseUtcDate(item.created_at);
+      const timeStr = formatBangkokTime(d);
+      const unit = item.unit ? ` ${escapeHtml(item.unit)}` : ' ชิ้น';
+      const remaining = Number(item.remaining_quantity ?? Math.max(0, (item.quantity || 0) - (item.returned_quantity || 0)));
+
+      const thumbHtml = item.image_url
+        ? `<img loading="lazy" src="${escapeHtml(item.image_url)}" class="withdrawal-thumb" alt="${escapeHtml(item.product_name || '')}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"><div class="withdrawal-thumb" style="display:none;">${SVG_BOX}</div>`
+        : `<div class="withdrawal-thumb">${SVG_BOX}</div>`;
+
+      const returns = Array.isArray(item.returns) ? item.returns : [];
+      const returnsHtml = returns.length > 0
+        ? returns.map(ret => `
+            <div class="return-item-row">
+              <div style="min-width: 0;">
+                <div style="font-weight: 600; color: var(--text-primary);">ผู้รับคืน: ${escapeHtml(ret.receiver_name || 'เจ้าหน้าที่คลัง')}</div>
+                <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">${formatBangkokDateTime(ret.created_at)}${ret.note ? ` • ${escapeHtml(ret.note)}` : ''}</div>
+              </div>
+              <span class="badge badge-success" style="flex-shrink: 0;">+${formatNumber(ret.quantity)}${unit}</span>
+            </div>
+          `).join('')
+        : '<div style="font-size: 0.78rem; color: var(--text-muted); padding: 0.25rem 0;">ยังไม่มีประวัติการคืนสำหรับรายการนี้</div>';
+
+      return `
+        <article class="withdrawal-card ${isExpanded ? 'is-expanded' : ''}" id="wcard-${item.id}">
+          <button type="button" class="withdrawal-card-trigger" onclick="toggleCardDetails(${item.id})" aria-expanded="${isExpanded ? 'true' : 'false'}">
+            ${thumbHtml}
+            <div class="withdrawal-main">
+              <div class="withdrawal-title-row">
+                <div class="withdrawal-product-name">${escapeHtml(item.product_name || '-')}</div>
+                ${getStatusBadgeHtml(item.status)}
+              </div>
+              <div class="withdrawal-code-time">
+                <span class="withdrawal-code-pill">${escapeHtml(item.code || '-')}</span>
+                <span>•</span>
+                <span>${timeStr}</span>
+              </div>
+              <div class="withdrawal-counts-row">
+                <div class="withdrawal-qty-pills">
+                  <span class="qty-mini">เบิก ${formatNumber(item.quantity)}${unit}</span>
+                  ${item.returned_quantity > 0 ? `<span class="qty-mini qty-mini-returned">คืนแล้ว ${formatNumber(item.returned_quantity)}</span>` : ''}
+                  ${remaining > 0 ? `<span class="qty-mini qty-mini-pending">ค้าง ${formatNumber(remaining)}</span>` : ''}
+                </div>
+                ${SVG_CHEVRON}
+              </div>
+            </div>
+          </button>
+
+          <div class="withdrawal-details">
+            <div class="detail-meta-grid">
+              <div>
+                <div class="detail-meta-label">ผู้จ่ายของ (เจ้าหน้าที่คลัง)</div>
+                <div class="detail-meta-val">${escapeHtml(item.operator_name || '-')}</div>
+              </div>
+              <div>
+                <div class="detail-meta-label">วัน-เวลาที่เบิก</div>
+                <div class="detail-meta-val">${formatBangkokDateTime(item.created_at)}</div>
+              </div>
+              <div style="grid-column: 1 / -1;">
+                <div class="detail-meta-label">หมายเหตุการเบิก</div>
+                <div class="detail-meta-val">${escapeHtml(item.note || '-')}</div>
+              </div>
+            </div>
+
+            <div class="returns-history-box">
+              <div class="returns-history-title">
+                ${SVG_RETURN}
+                <span>ประวัติการรับคืน (${formatNumber(returns.length)} ครั้ง)</span>
+              </div>
+              ${returnsHtml}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function toggleCardDetails(id) {
+      if (expandedIds.has(id)) {
+        expandedIds.delete(id);
+      } else {
+        expandedIds.add(id);
+      }
+      const card = document.getElementById(`wcard-${id}`);
+      if (card) {
+        const expanded = expandedIds.has(id);
+        card.classList.toggle('is-expanded', expanded);
+        const btn = card.querySelector('.withdrawal-card-trigger');
+        if (btn) btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      }
+    }
+
+    function openBarcodeModal() {
+      const tech = (portalData && portalData.technician) || {};
+      const proj = (portalData && portalData.project) || {};
+      let fallbackTech = {};
+      try { fallbackTech = JSON.parse(localStorage.getItem('stock_technician') || '{}') || {}; } catch (_) {}
+
+      const empCode = tech.emp_code || fallbackTech.emp_code || '';
+      const techName = tech.name || fallbackTech.name || (getUser() && getUser().name) || '-';
+      const techDept = tech.department || fallbackTech.department || 'แผนกซ่อมบำรุง';
+
+      document.getElementById('passProjectLabel').textContent = proj.name
+        ? (proj.code ? `${proj.code} • ${proj.name}` : proj.name)
+        : 'คลังสินค้า';
+      document.getElementById('passTechName').textContent = techName;
+      document.getElementById('passTechDept').textContent = `${empCode || '-'} • ${techDept}`;
+
+      const svgEl = document.getElementById('techBarcodeSvg');
+      svgEl.innerHTML = '';
+      if (empCode && typeof JsBarcode === 'function') {
+        try {
+          JsBarcode('#techBarcodeSvg', empCode, {
+            format: 'CODE128',
+            width: 2.2,
+            height: 70,
+            displayValue: true,
+            fontSize: 16,
+            font: 'monospace',
+            margin: 8,
+            background: '#ffffff',
+            lineColor: '#0f172a'
+          });
+        } catch (err) {
+          console.error('Barcode render error:', err);
+        }
+      }
+
+      document.getElementById('barcodeModal').classList.remove('hidden');
+    }
+
+    function closeBarcodeModal() {
+      document.getElementById('barcodeModal').classList.add('hidden');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const u = typeof getUser === 'function' ? getUser() : null;
+      if (u && u.role !== 'technician') {
+        window.location.replace('/');
+        return;
+      }
+
+      syncThemeColorMeta();
+      seedInitialUserHeader();
+      loadMyWithdrawals();
+
+      // Live refresh via SSE
+      if (typeof window.connectRealtimeEvents === 'function') {
+        sseDisconnect = window.connectRealtimeEvents((ev) => {
+          if (!ev || !ev.type) return;
+          if (['withdrawal_created', 'return_created', 'stock_changed'].includes(ev.type)) {
+            loadMyWithdrawals();
+          }
+        });
+      }
+
+      // Live refresh when returning to app/tab
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          loadMyWithdrawals();
+        }
+      });
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (typeof sseDisconnect === 'function') {
+        sseDisconnect();
+      }
+    });
+  </script>
+</body>
+</html>

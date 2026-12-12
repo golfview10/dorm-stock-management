@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="บันทึกประวัติการแก้ไขและกิจกรรมทั้งหมดของผู้ดูแลระบบ">
+  <title>ประวัติระบบ (Audit Logs) — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .log-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-type-product { background: var(--brand-primary-light); color: var(--text-accent); border: 1px solid var(--brand-primary-border); }
+    .badge-type-stock   { background: var(--accent-success-light); color: var(--text-success); border: 1px solid var(--accent-success-border); }
+    .badge-type-tech    { background: var(--accent-warning-light); color: var(--text-warning); border: 1px solid var(--accent-warning-border); }
+    .badge-type-user    { background: rgba(139, 92, 246, 0.16); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.35); }
+    .badge-type-auth    { background: var(--accent-info-light); color: var(--text-info); border: 1px solid var(--accent-info-border); }
+    .badge-type-security { background: var(--accent-danger-light); color: var(--text-danger); border: 1px solid var(--accent-danger-border); }
+    .badge-type-general { background: rgba(148, 163, 184, 0.14); color: var(--text-secondary); border: 1px solid var(--border-color); }
+
+    [data-theme="light"] .badge-type-user { background: rgba(124, 58, 237, 0.1); color: #6d28d9; border-color: rgba(124, 58, 237, 0.25); }
+
+    .action-code-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.15rem 0.45rem;
+      border-radius: 4px;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+    }
+
+    .user-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .user-pill-avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #fff;
+      font-size: 0.68rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+    }
+
+    .json-viewer {
+      background: #0b1120;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      color: #7dd3fc;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      max-height: 380px;
+    }
+    [data-theme="light"] .json-viewer {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    @media (min-width: 769px) {
+      .page-header-clearance { padding-right: 3.5rem; }
+    }
+    .stat-value, #tableSummary {
+      font-variant-numeric: tabular-nums;
+    }
+    .header-badge-logs {
+      background: rgba(139, 92, 246, 0.16);
+      color: #c4b5fd;
+      border-color: rgba(139, 92, 246, 0.35);
+    }
+    [data-theme="light"] .header-badge-logs {
+      background: rgba(124, 58, 237, 0.1);
+      color: #6d28d9;
+      border-color: rgba(124, 58, 237, 0.25);
+    }
+  </style>
+</head>
+<body>
+  <button class="mobile-toggle" onclick="toggleSidebar()" id="mobileToggle" aria-label="เปิดเมนู"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+          <div class="brand-icon-wrapper">
+            <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>จัดการสต๊อกหอพัก</span>
+              <span class="brand-badge">PRO</span>
+            </div>
+            <div class="brand-subtitle">ระบบจัดการคลังสินค้า</div>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">เมนูหลัก</div>
+          <a href="/" class="nav-item" id="nav-dashboard">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>แดชบอร์ด</span>
+          </a>
+          <a href="/withdraw.html" class="nav-item" id="nav-withdraw">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="nav-item" id="nav-stock-in">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนสต๊อก</span>
+          </a>
+          <a href="/products.html" class="nav-item" id="nav-products">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+            <span>รายการสินค้า</span>
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">เครื่องมือ</div>
+          <a href="/barcode.html" class="nav-item" id="nav-barcode">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+          <a href="/technicians.html" class="nav-item" id="nav-technicians">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการช่าง</span>
+          </a>
+          <a href="/reports.html" class="nav-item" id="nav-reports">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>รายงาน</span>
+          </a>
+          <a href="/users.html" class="nav-item" id="nav-users">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการผู้ใช้งาน</span>
+          </a>
+          <a href="/logs.html" class="nav-item active" id="nav-logs">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+              <polyline points="10 9 9 9 8 9"></polyline>
+            </svg>
+            <span>ประวัติระบบ (Audit Logs)</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div class="page-header-clearance" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 0.85rem;">
+            <div class="header-badge header-badge-logs">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+            </div>
+            <div>
+              <h1>ประวัติการแก้ไขระบบ (Admin Audit Logs)</h1>
+              <p>บันทึกทุกความเคลื่อนไหว การเพิ่ม ลบ แก้ไขสินค้า ช่าง ผู้ใช้งาน และกิจกรรมในระบบ</p>
+            </div>
+          </div>
+          <div id="activeProjectHeaderBadge"></div>
+        </div>
+      </div>
+
+      <!-- Stats Grid -->
+      <div class="stats-grid">
+        <div class="stat-card stat-primary">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-value" id="statTotal">-</div>
+            <div class="stat-label">บันทึกทั้งหมด</div>
+          </div>
+        </div>
+
+        <div class="stat-card stat-success">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-value" id="statToday">-</div>
+            <div class="stat-label">กิจกรรมวันนี้</div>
+          </div>
+        </div>
+
+        <div class="stat-card stat-warning">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-value" id="statProduct">-</div>
+            <div class="stat-label">การจัดการสินค้า & สต็อก</div>
+          </div>
+        </div>
+
+        <div class="stat-card stat-info">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="stat-value" id="statUser">-</div>
+            <div class="stat-label">ผู้ใช้งาน & ความปลอดภัย</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="card mb-2">
+        <div style="display: flex; gap: 0.85rem; align-items: center; flex-wrap: wrap;">
+          <div class="search-input-wrapper" style="flex: 2; min-width: 220px;">
+            <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" class="form-input" id="searchInput" placeholder="ค้นหาตามผู้ดำเนินการ, รายละเอียด หรือรหัส..." oninput="debounceSearch()">
+          </div>
+
+          <div style="flex: 1; min-width: 185px;">
+            <select class="form-select" id="projectFilter" onchange="onProjectFilterChange()" aria-label="กรองตามโครงการ">
+              <option value="current">โครงการปัจจุบัน</option>
+              <option value="all">ทุกโครงการ (เฉพาะ Admin)</option>
+            </select>
+          </div>
+
+          <div style="flex: 1; min-width: 160px;">
+            <select class="form-select" id="typeFilter" onchange="applyFilter()">
+              <option value="ทั้งหมด">หมวดหมู่ทั้งหมด</option>
+              <option value="สินค้า">สินค้า (เพิ่ม/แก้ไข/ลบ)</option>
+              <option value="สต็อก">สต็อก (รับเข้า/เบิก)</option>
+              <option value="คืนสต๊อก">คืนสต๊อก (รับคืนจากช่าง)</option>
+              <option value="ช่างเทคนิค">ช่างเทคนิค</option>
+              <option value="ผู้ใช้งาน">ผู้ใช้งานระบบ</option>
+              <option value="ความปลอดภัย">ความปลอดภัย & รหัสผ่าน</option>
+              <option value="เข้าสู่ระบบ">การเข้าสู่ระบบ</option>
+            </select>
+          </div>
+
+          <div style="flex: 1; min-width: 140px;">
+            <input type="date" class="form-input" id="dateFilter" onchange="applyFilter()">
+          </div>
+
+          <button class="btn btn-ghost" onclick="resetFilters()" title="ล้างตัวกรอง" style="padding: 0.55rem 0.85rem;">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span>รีเซ็ต</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Logs Table -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <svg class="title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+            <span>รายการบันทึกกิจกรรมล่าสุด</span>
+          </h3>
+          <div id="tableSummary" style="font-size: 0.82rem; color: var(--text-muted);">กำลังโหลด...</div>
+        </div>
+
+        <div id="logsTableContainer">
+          <div style="text-align: center; padding: 3rem; color: var(--text-muted);">กำลังโหลดข้อมูลบันทึก...</div>
+        </div>
+
+        <div class="pagination" id="paginationContainer" style="margin-top: 1.25rem;"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-overlay hidden" id="detailModal">
+    <div class="modal" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <span>รายละเอียดเชิงลึกของกิจกรรม (Details)</span>
+        </h3>
+        <button class="modal-close" onclick="closeDetailModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; font-size: 0.85rem;">
+          <div>
+            <span style="color: var(--text-muted);">วัน-เวลา:</span>
+            <div style="font-weight: 600; color: var(--text-primary);" id="modalTime">-</div>
+          </div>
+          <div>
+            <span style="color: var(--text-muted);">ผู้ดำเนินการ:</span>
+            <div style="font-weight: 600; color: var(--text-primary);" id="modalUser">-</div>
+          </div>
+          <div>
+            <span style="color: var(--text-muted);">ประเภท:</span>
+            <div id="modalType">-</div>
+          </div>
+          <div>
+            <span style="color: var(--text-muted);">โครงการ:</span>
+            <div id="modalProject" style="font-weight: 600; color: var(--text-primary);">-</div>
+          </div>
+          <div>
+            <span style="color: var(--text-muted);">IP Address:</span>
+            <div style="font-family: monospace; color: var(--text-secondary);" id="modalIp">-</div>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 0.75rem;">
+          <span style="color: var(--text-muted); font-size: 0.85rem;">คำอธิบาย:</span>
+          <div style="font-weight: 600; color: var(--text-primary); margin-top: 2px;" id="modalDesc">-</div>
+        </div>
+
+        <div>
+          <span style="color: var(--text-muted); font-size: 0.85rem; display: block; margin-bottom: 0.35rem;">ข้อมูลดิบ (Payload / Changes):</span>
+          <pre class="json-viewer" id="modalJson">{}</pre>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeDetailModal()">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // Access Control: Admin only
+    const user = getUser();
+    if (!user || user.role !== 'admin') {
+      document.body.innerHTML = `
+        <div style="padding: 4rem 2rem; text-align: center; color: var(--text-danger); background: var(--bg-app); min-height: 100vh;">
+          <h1 style="font-size: 2.5rem; margin-bottom: 1rem;">403 Forbidden</h1>
+          <p style="font-size: 1.1rem; color: var(--text-secondary); margin-bottom: 2rem;">เฉพาะผู้ดูแลระบบ (Admin) เท่านั้นที่สามารถดูประวัติ Audit Logs ได้</p>
+          <a href="/" class="btn btn-primary">กลับหน้าหลัก</a>
+        </div>
+      `;
+      setTimeout(() => window.location.href = '/', 3000);
+    }
+
+    let currentPage = 1;
+    let searchTimeout = null;
+    let currentLogs = [];
+
+    function parseUtcDate(str) {
+      if (!str) return null;
+      const s = String(str).trim();
+      const iso = s.includes('T') ? s : s.replace(' ', 'T') + (s.endsWith('Z') ? '' : 'Z');
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function populateProjectFilter() {
+      const sel = document.getElementById('projectFilter');
+      if (!sel) return;
+      const prevVal = sel.value || 'current';
+      const activeProj = typeof getActiveProject === 'function' ? getActiveProject() : null;
+      const allowed = typeof getAllowedProjects === 'function' ? getAllowedProjects() : [];
+
+      let html = `<option value="current">โครงการปัจจุบัน${activeProj ? ` (${escapeHtml(activeProj.code)})` : ''}</option>`;
+      html += `<option value="all">ทุกโครงการ (เฉพาะ Admin)</option>`;
+      allowed.forEach(p => {
+        html += `<option value="${p.id}">${escapeHtml(p.code)} — ${escapeHtml(p.name)}</option>`;
+      });
+      sel.innerHTML = html;
+      if (Array.from(sel.options).some(o => o.value === prevVal)) {
+        sel.value = prevVal;
+      }
+    }
+
+    function getSelectedProjectFetchOptions() {
+      const sel = document.getElementById('projectFilter');
+      const val = sel ? sel.value : 'current';
+      if (val === 'all') {
+        return { queryParam: 'all', headers: { 'X-Project-Id': 'all' } };
+      }
+      if (val && val !== 'current') {
+        return { queryParam: val, headers: { 'X-Project-Id': String(val) } };
+      }
+      const activeId = typeof getActiveProjectId === 'function' ? getActiveProjectId() : null;
+      return {
+        queryParam: activeId ? String(activeId) : '',
+        headers: activeId ? { 'X-Project-Id': String(activeId) } : {}
+      };
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (typeof injectActiveProjectBadge === 'function') {
+        injectActiveProjectBadge('#activeProjectHeaderBadge');
+      }
+      populateProjectFilter();
+      if (typeof getAllowedProjects === 'function' && getAllowedProjects().length === 0) {
+        try {
+          const r = await fetch('/api/projects/my');
+          if (r.ok) {
+            const d = await r.json();
+            const list = Array.isArray(d) ? d : (Array.isArray(d.projects) ? d.projects : []);
+            if (list.length > 0 && typeof setAllowedProjects === 'function') {
+              setAllowedProjects(list);
+              populateProjectFilter();
+            }
+          }
+        } catch (_) {}
+      }
+      loadStats();
+      loadLogs();
+    });
+
+    function onProjectFilterChange() {
+      currentPage = 1;
+      loadStats();
+      loadLogs();
+    }
+
+    function debounceSearch() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        currentPage = 1;
+        loadLogs();
+      }, 300);
+    }
+
+    function applyFilter() {
+      currentPage = 1;
+      loadLogs();
+    }
+
+    function resetFilters() {
+      document.getElementById('searchInput').value = '';
+      document.getElementById('projectFilter').value = 'current';
+      document.getElementById('typeFilter').value = 'ทั้งหมด';
+      document.getElementById('dateFilter').value = '';
+      currentPage = 1;
+      loadStats();
+      loadLogs();
+    }
+
+    async function loadStats() {
+      try {
+        const projOpt = getSelectedProjectFetchOptions();
+        let url = '/api/logs/stats';
+        if (projOpt.queryParam) url += `?project_id=${encodeURIComponent(projOpt.queryParam)}`;
+        const res = await fetch(url, { headers: projOpt.headers });
+        if (res.ok) {
+          const s = await res.json();
+          document.getElementById('statTotal').textContent = formatNumber(s.total);
+          document.getElementById('statToday').textContent = formatNumber(s.today);
+          document.getElementById('statProduct').textContent = formatNumber(s.product);
+          document.getElementById('statUser').textContent = formatNumber(s.user);
+        }
+      } catch (err) {
+        console.error('Failed to load stats:', err);
+      }
+    }
+
+    async function loadLogs() {
+      const search = document.getElementById('searchInput').value.trim();
+      const type = document.getElementById('typeFilter').value;
+      const date = document.getElementById('dateFilter').value;
+      const projOpt = getSelectedProjectFetchOptions();
+
+      let url = `/api/logs?page=${currentPage}&limit=30`;
+      if (projOpt.queryParam) url += `&project_id=${encodeURIComponent(projOpt.queryParam)}`;
+      if (search) url += `&search=${encodeURIComponent(search)}`;
+      if (type && type !== 'ทั้งหมด') url += `&action_type=${encodeURIComponent(type)}`;
+      if (date) url += `&date=${encodeURIComponent(date)}`;
+
+      try {
+        const res = await fetch(url, { headers: projOpt.headers });
+        if (!res.ok) {
+          throw new Error('ไม่สามารถดึงข้อมูลประวัติได้');
+        }
+        const data = await res.json();
+        currentLogs = data.data || [];
+        renderTable(data);
+        renderPagination(data);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('logsTableContainer').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg></div>
+            <div class="empty-state-title">เกิดข้อผิดพลาดในการโหลดข้อมูล</div>
+            <div class="empty-state-desc">${escapeHtml(err.message)}</div>
+          </div>
+        `;
+      }
+    }
+
+    function getTypeBadgeClass(type) {
+      switch (type) {
+        case 'สินค้า': return 'badge-type-product';
+        case 'สต็อก': return 'badge-type-stock';
+        case 'คืนสต๊อก': return 'badge-type-tech';
+        case 'ช่างเทคนิค': return 'badge-type-tech';
+        case 'ผู้ใช้งาน': return 'badge-type-user';
+        case 'เข้าสู่ระบบ': return 'badge-type-auth';
+        case 'ความปลอดภัย': return 'badge-type-security';
+        default: return 'badge-type-general';
+      }
+    }
+
+    function renderTable(data) {
+      const container = document.getElementById('logsTableContainer');
+      const summary = document.getElementById('tableSummary');
+
+      summary.textContent = `แสดง ${data.data.length} จาก ${data.total} รายการ`;
+
+      if (!data.data || data.data.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></div>
+            <div class="empty-state-title">ไม่พบประวัติการทำรายการ</div>
+            <div class="empty-state-desc">ยังไม่มีกิจกรรมที่ตรงกับเงื่อนไขการค้นหาในขณะนี้</div>
+          </div>
+        `;
+        return;
+      }
+
+      let html = `
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 140px;">วัน-เวลา</th>
+                <th style="width: 140px;">โครงการ</th>
+                <th style="width: 140px;">ผู้ดำเนินการ</th>
+                <th style="width: 110px;">หมวดหมู่</th>
+                <th>รายละเอียดกิจกรรม</th>
+                <th style="width: 110px;">IP Address</th>
+                <th style="width: 70px; text-align: center;">ข้อมูล</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      data.data.forEach((log, idx) => {
+        const dateObj = parseUtcDate(log.created_at);
+        const formattedDate = dateObj ? dateObj.toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: '2-digit' }) : '-';
+        const formattedTime = dateObj ? dateObj.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-';
+
+        const badgeClass = getTypeBadgeClass(log.action_type);
+        const initial = (log.username || 'S').trim().charAt(0).toUpperCase();
+        const projName = log.project_name || 'ระบบกลาง';
+        const projBadgeClass = log.project_name ? 'badge-info' : 'badge-muted';
+
+        const hasDetails = log.details && log.details.trim() !== '' && log.details !== '{}';
+
+        html += `
+          <tr>
+            <td>
+              <div style="font-weight: 600; color: var(--text-primary); font-size: 0.84rem;">${formattedDate}</div>
+              <div style="font-size: 0.76rem; color: var(--text-muted); font-family: monospace;">${formattedTime}</div>
+            </td>
+            <td>
+              <span class="badge ${projBadgeClass}" title="${escapeHtml(projName)}">${escapeHtml(projName)}</span>
+            </td>
+            <td>
+              <div class="user-pill">
+                <span class="user-pill-avatar">${escapeHtml(initial)}</span>
+                <span title="${escapeHtml(log.username)}">${escapeHtml(log.username || 'ระบบ')}</span>
+              </div>
+            </td>
+            <td>
+              <span class="log-badge ${badgeClass}">${escapeHtml(log.action_type)}</span>
+            </td>
+            <td>
+              <div style="color: var(--text-primary); font-size: 0.88rem; line-height: 1.45;">${escapeHtml(log.description)}</div>
+              <span class="action-code-badge" style="margin-top: 4px; display: inline-block;">${escapeHtml(log.action)}</span>
+            </td>
+            <td>
+              <span style="font-family: monospace; font-size: 0.8rem; color: var(--text-secondary);">${escapeHtml(log.ip_address || '-')}</span>
+            </td>
+            <td style="text-align: center;">
+              ${hasDetails ? `
+                <button class="btn btn-ghost btn-sm" onclick="showLogDetails(${idx})" title="ดูข้อมูลเชิงลึก">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </button>
+              ` : `
+                <span style="color: var(--text-muted); font-size: 0.8rem;">-</span>
+              `}
+            </td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table></div>';
+      container.innerHTML = html;
+    }
+
+    function renderPagination(data) {
+      const container = document.getElementById('paginationContainer');
+      if (data.totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+
+      let html = '';
+      html += `<button class="pagination-btn" onclick="goToPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>&laquo;</button>`;
+      
+      const start = Math.max(1, currentPage - 2);
+      const end = Math.min(data.totalPages, currentPage + 2);
+      
+      if (start > 1) html += `<button class="pagination-btn" onclick="goToPage(1)">1</button>`;
+      if (start > 2) html += `<span class="pagination-info">...</span>`;
+      
+      for (let i = start; i <= end; i++) {
+        html += `<button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+      }
+      
+      if (end < data.totalPages - 1) html += `<span class="pagination-info">...</span>`;
+      if (end < data.totalPages) html += `<button class="pagination-btn" onclick="goToPage(${data.totalPages})">${data.totalPages}</button>`;
+      
+      html += `<button class="pagination-btn" onclick="goToPage(${currentPage + 1})" ${currentPage >= data.totalPages ? 'disabled' : ''}>&raquo;</button>`;
+      
+      container.innerHTML = html;
+    }
+
+    function goToPage(page) {
+      currentPage = page;
+      loadLogs();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showLogDetails(idx) {
+      const log = currentLogs[idx];
+      if (!log) return;
+
+      const dateObj = parseUtcDate(log.created_at);
+      const formattedDate = dateObj ? dateObj.toLocaleDateString('th-TH', { day: '2-digit', month: 'long', year: 'numeric' }) : '-';
+      const formattedTime = dateObj ? dateObj.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-';
+
+      document.getElementById('modalTime').textContent = `${formattedDate} ${formattedTime}`;
+      document.getElementById('modalUser').textContent = log.username || 'ระบบ';
+      document.getElementById('modalType').innerHTML = `<span class="log-badge ${getTypeBadgeClass(log.action_type)}">${escapeHtml(log.action_type)}</span> <span class="action-code-badge">${escapeHtml(log.action)}</span>`;
+      document.getElementById('modalProject').textContent = log.project_name || 'ระบบกลาง';
+      document.getElementById('modalIp').textContent = log.ip_address || '-';
+      document.getElementById('modalDesc').textContent = log.description;
+
+      let parsed = log.details;
+      try {
+        parsed = JSON.stringify(JSON.parse(log.details), null, 2);
+      } catch (e) {
+        parsed = log.details || 'ไม่มีข้อมูลเพิ่มเติม';
+      }
+
+      document.getElementById('modalJson').textContent = parsed;
+      document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>

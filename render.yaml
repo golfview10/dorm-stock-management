@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: stock-management
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLOUD_HOST
+        value: "true"
+      - key: DB_MODE
+        value: online
+      - key: DB_POOL_MAX
+        value: "6"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        value: https://vecnpycihwetjetmkaab.supabase.co
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: product-images
+      - key: JWT_SECRET
+        generateValue: true

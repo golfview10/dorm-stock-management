@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.*
+!.env.example
+database/db-config.json
+
+# Local SQLite database & WAL/tmp files
+database/stock.db
+database/stock.db-*
+database/*.tmp
+
+# Product image uploads & local disk cache (stored in Supabase Storage)
+public/uploads/
+uploads/
+
+# Build outputs & packaged seed assets
+dist/
+build/seed/
+
+# Logs & temporary files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

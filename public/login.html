@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="เข้าสู่ระบบ - จัดการสต๊อกหอพัก">
+  <meta name="theme-color" content="#2563eb">
+  <link rel="manifest" href="/manifest.json">
+  <title>เข้าสู่ระบบ — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background-color: var(--bg-app);
+      margin: 0;
+    }
+    .login-container {
+      width: 100%;
+      max-width: 400px;
+      padding: 2rem;
+    }
+    .login-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      padding: 2.5rem 2rem;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border-color);
+    }
+    .login-logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 2rem;
+    }
+    .login-logo .logo-icon {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, var(--brand-primary), #1d4ed8);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2);
+    }
+    .login-logo .logo-text {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+    .login-logo .logo-sub {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .login-card a:focus-visible,
+    .login-card button:focus-visible,
+    .login-card input:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+    @media (max-width: 480px) {
+      .login-container { padding: 1.25rem; }
+      .login-card { padding: 1.75rem 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <button class="theme-toggle-corner" onclick="toggleTheme()" title="สลับธีม" aria-label="สลับธีม"></button>
+
+  <div class="login-container">
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <div>
+          <div class="logo-text">จัดการสต๊อกหอพัก</div>
+          <div class="logo-sub">ระบบจัดการคลังสินค้า</div>
+        </div>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label">ชื่อผู้ใช้งาน (Username)</label>
+          <input type="text" class="form-input form-input-lg" id="username" placeholder="กรอกชื่อผู้ใช้งาน..." required autofocus autocomplete="username">
+        </div>
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label class="form-label">รหัสผ่าน (Password)</label>
+          <input type="password" class="form-input form-input-lg" id="password" placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        
+        <div id="loginError" class="text-danger mb-1" style="font-size: 0.85rem; text-align: center; display: none;"></div>
+        
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; justify-content: center;" id="loginBtn">
+          เข้าสู่ระบบ
+        </button>
+        <div style="text-align: center; margin-top: 1rem;">
+          <a href="#" onclick="showForgotModal(event)" style="color: var(--text-accent); font-size: 0.9rem; text-decoration: none;">ลืมรหัสผ่าน?</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Forgot Password Modal -->
+  <div class="modal-overlay hidden" id="forgotModalOverlay">
+    <div class="modal" id="forgotModal" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3 class="modal-title">รีเซ็ตรหัสผ่าน</h3>
+        <button class="modal-close" onclick="closeForgotModal()" aria-label="ปิด">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Step 1: Username -->
+        <div id="forgotStep1">
+          <div class="form-group">
+            <label class="form-label">ชื่อผู้ใช้งาน (Username)</label>
+            <input type="text" class="form-input" id="forgotUsername" placeholder="กรอกชื่อผู้ใช้...">
+          </div>
+          <div id="forgotError1" class="text-danger mb-1" style="font-size: 0.85rem; display: none;"></div>
+          <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="checkUsername()" id="btnCheckUser">ดำเนินการต่อ</button>
+        </div>
+
+        <!-- Step 2: Answer & Reset -->
+        <div id="forgotStep2" style="display: none;">
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">กรุณาตอบคำถามรักษาความปลอดภัยเพื่อตั้งรหัสผ่านใหม่</p>
+          
+          <div class="form-group">
+            <label class="form-label" style="color: var(--text-accent);">คำถาม: <span id="securityQuestionText"></span></label>
+            <input type="text" class="form-input" id="securityAnswer" placeholder="คำตอบของคุณ...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">รหัสผ่านใหม่</label>
+            <input type="password" class="form-input" id="newPassword" placeholder="อย่างน้อย 6 ตัวอักษร">
+          </div>
+          <div id="forgotError2" class="text-danger mb-1" style="font-size: 0.85rem; display: none;"></div>
+          <button class="btn btn-success" style="width: 100%; justify-content: center;" onclick="resetPassword()" id="btnResetPass">บันทึกรหัสผ่านใหม่</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // If already logged in, redirect according to role
+    if (getToken()) {
+      const existingUser = getUser();
+      window.location.href = (existingUser && existingUser.role === 'technician') ? '/my-withdrawals.html' : '/';
+    }
+
+    // Update theme toggle icon on load
+    document.addEventListener('DOMContentLoaded', () => updateThemeButtons());
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      
+      const btn = document.getElementById('loginBtn');
+      const errorDiv = document.getElementById('loginError');
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      btn.disabled = true;
+      btn.textContent = 'กำลังเข้าสู่ระบบ...';
+      errorDiv.style.display = 'none';
+
+      try {
+        const res = await window.fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        
+        const data = await res.json();
+        
+        if (res.ok) {
+          setAuth(data.token, data.user, {
+            allowed_projects: data.allowed_projects,
+            default_project_id: data.default_project_id,
+            technician: data.technician
+          });
+          showToast('เข้าสู่ระบบสำเร็จ', 'success');
+          const needsSetup = data.user && (data.user.is_setup_complete === 0 || data.user.is_setup_complete === false);
+          const targetUrl = needsSetup
+            ? '/setup.html'
+            : (data.user && data.user.role === 'technician' ? '/my-withdrawals.html' : '/');
+          setTimeout(() => {
+            window.location.href = targetUrl;
+          }, 400);
+        } else {
+          errorDiv.textContent = data.error || 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';
+          errorDiv.style.display = 'block';
+        }
+      } catch (err) {
+        errorDiv.textContent = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้';
+        errorDiv.style.display = 'block';
+      }
+      
+      btn.disabled = false;
+      btn.innerHTML = 'เข้าสู่ระบบ';
+    }
+
+    // Forgot Password Logic
+    function showForgotModal(e) {
+      if(e) e.preventDefault();
+      document.getElementById('forgotModalOverlay').classList.remove('hidden');
+      document.getElementById('forgotStep1').style.display = 'block';
+      document.getElementById('forgotStep2').style.display = 'none';
+      document.getElementById('forgotUsername').value = '';
+      document.getElementById('securityAnswer').value = '';
+      document.getElementById('newPassword').value = '';
+      document.getElementById('forgotError1').style.display = 'none';
+      document.getElementById('forgotError2').style.display = 'none';
+    }
+
+    function closeForgotModal() {
+      document.getElementById('forgotModalOverlay').classList.add('hidden');
+    }
+
+    async function checkUsername() {
+      const username = document.getElementById('forgotUsername').value.trim();
+      const btn = document.getElementById('btnCheckUser');
+      const error = document.getElementById('forgotError1');
+      if (!username) return;
+
+      btn.disabled = true;
+      error.style.display = 'none';
+
+      try {
+        const res = await window.fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username })
+        });
+        const data = await res.json();
+        
+        if (res.ok) {
+          document.getElementById('securityQuestionText').textContent = data.security_question;
+          document.getElementById('forgotStep1').style.display = 'none';
+          document.getElementById('forgotStep2').style.display = 'block';
+        } else {
+          error.textContent = data.error || 'เกิดข้อผิดพลาด';
+          error.style.display = 'block';
+        }
+      } catch (err) {
+        error.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+        error.style.display = 'block';
+      }
+      btn.disabled = false;
+    }
+
+    async function resetPassword() {
+      const username = document.getElementById('forgotUsername').value.trim();
+      const answer = document.getElementById('securityAnswer').value.trim();
+      const newPassword = document.getElementById('newPassword').value;
+      const btn = document.getElementById('btnResetPass');
+      const error = document.getElementById('forgotError2');
+      
+      if (!answer || !newPassword) return;
+
+      btn.disabled = true;
+      error.style.display = 'none';
+
+      try {
+        const res = await window.fetch('/api/auth/reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, security_answer: answer, new_password: newPassword })
+        });
+        const data = await res.json();
+        
+        if (res.ok) {
+          showToast('รีเซ็ตรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบใหม่', 'success');
+          closeForgotModal();
+          document.getElementById('username').value = username;
+          document.getElementById('password').focus();
+        } else {
+          error.textContent = data.error || 'เกิดข้อผิดพลาด';
+          error.style.display = 'block';
+        }
+      } catch (err) {
+        error.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+        error.style.display = 'block';
+      }
+      btn.disabled = false;
+    }
+  </script>
+</body>
+</html>

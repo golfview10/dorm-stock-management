@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>จัดการโครงการ / คลังสินค้า — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+    }
+
+    .kpi-value {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+
+    .kpi-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .kpi-icon.blue { background: var(--brand-primary-light); color: var(--text-accent); }
+    .kpi-icon.green { background: var(--accent-success-light); color: var(--text-success); }
+    .kpi-icon.amber { background: var(--accent-warning-light); color: var(--text-warning); }
+    .kpi-icon.cyan { background: var(--accent-info-light); color: var(--text-info); }
+
+    .proj-code-pill {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.2rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: var(--brand-primary-light);
+      color: var(--text-accent);
+      border: 1px solid var(--brand-primary-border);
+    }
+
+    .proj-default-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.12rem 0.45rem;
+      border-radius: var(--radius-sm);
+      background: var(--accent-success-light);
+      color: var(--text-success);
+      border: 1px solid var(--accent-success-border);
+      margin-left: 0.4rem;
+    }
+
+    .proj-active-row-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 0.12rem 0.45rem;
+      border-radius: var(--radius-sm);
+      background: var(--accent-info-light);
+      color: var(--text-info);
+      border: 1px solid var(--accent-info-border);
+      margin-left: 0.4rem;
+    }
+
+    .proj-stats-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .proj-stat-chip {
+      padding: 0.15rem 0.5rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn:focus-visible,
+    .form-input:focus-visible,
+    .form-select:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+  <button class="mobile-toggle" onclick="toggleSidebar()" id="mobileToggle" aria-label="เปิดเมนู">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+          <div class="brand-icon-wrapper">
+            <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>จัดการสต๊อกหอพัก</span>
+              <span class="brand-badge">PRO</span>
+            </div>
+            <div class="brand-subtitle">ระบบจัดการคลังสินค้า</div>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">เมนูหลัก</div>
+          <a href="/" class="nav-item" id="nav-dashboard">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>แดชบอร์ด</span>
+          </a>
+          <a href="/withdraw.html" class="nav-item" id="nav-withdraw">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="nav-item" id="nav-stock-in">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนสต๊อก</span>
+          </a>
+          <a href="/products.html" class="nav-item" id="nav-products">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+            <span>รายการสินค้า</span>
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">เครื่องมือ</div>
+          <a href="/barcode.html" class="nav-item" id="nav-barcode">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+          <a href="/technicians.html" class="nav-item" id="nav-technicians">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการช่าง</span>
+          </a>
+          <a href="/reports.html" class="nav-item" id="nav-reports">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>รายงาน</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="page-header" style="display: flex; flex-direction: row; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.85rem;">
+          <div class="header-badge">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+          <div>
+            <h1>จัดการโครงการ / คลังสินค้า</h1>
+            <p>สร้างและบริหารคลังสินค้าแยกตามโครงการ พร้อมระบบแชร์ภาพสินค้ากลางอัตโนมัติ (เฉพาะ Admin)</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="openProjectModal()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>สร้างโครงการใหม่</span>
+        </button>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <section class="kpi-grid-4" aria-label="สรุปภาพรวมโครงการ">
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">โครงการทั้งหมด</div>
+            <div class="kpi-value" id="kpiProjectsCount">-</div>
+            <div class="kpi-sub" id="kpiProjectsSub">กำลังโหลด...</div>
+          </div>
+          <div class="kpi-icon blue">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">สินค้ารวมทุกโครงการ</div>
+            <div class="kpi-value" id="kpiProductsCount">-</div>
+            <div class="kpi-sub">แยกยอดสต๊อกอิสระต่อโครงการ</div>
+          </div>
+          <div class="kpi-icon green">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">ช่างซ่อมบำรุงทั้งหมด</div>
+            <div class="kpi-value" id="kpiTechsCount">-</div>
+            <div class="kpi-sub">ผูกสังกัดแยกตามโครงการ</div>
+          </div>
+          <div class="kpi-icon amber">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div>
+            <div class="kpi-label">ประหยัดพื้นที่ด้วยภาพกลาง</div>
+            <div class="kpi-value" id="kpiSavedSpace">-</div>
+            <div class="kpi-sub" id="kpiSavedSub">กำลังคำนวณ...</div>
+          </div>
+          <div class="kpi-icon cyan">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- Projects Table -->
+      <section class="card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <svg class="title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            <span>รายการโครงการทั้งหมด</span>
+          </h3>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="loadProjectsAndStats()">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <polyline points="1 20 1 14 7 14"></polyline>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+            </svg>
+            <span>รีเฟรช</span>
+          </button>
+        </div>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 120px;">รหัสโครงการ</th>
+                <th>ชื่อโครงการ / รายละเอียด</th>
+                <th>ข้อมูลในคลัง</th>
+                <th style="width: 110px;">สถานะ</th>
+                <th style="width: 280px;">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="projectsTableBody">
+              <tr><td colspan="5" style="text-align: center; padding: 2rem;">กำลังโหลดข้อมูลโครงการ...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Create/Edit Project Modal -->
+  <div class="modal-overlay hidden" id="projectModalOverlay">
+    <div class="modal" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="projectModalTitle">สร้างโครงการใหม่</h3>
+        <button type="button" class="modal-close" onclick="closeProjectModal()" aria-label="ปิด">&times;</button>
+      </div>
+      <form id="projectForm" onsubmit="saveProject(event)">
+        <div class="modal-body">
+          <input type="hidden" id="projectId">
+
+          <div class="form-group">
+            <label class="form-label" for="projectCode">รหัสโครงการ (Code) <span class="text-danger">*</span></label>
+            <input type="text" class="form-input" id="projectCode" required maxlength="32" placeholder="เช่น SITE-A, BKK-01" style="text-transform: uppercase;">
+            <small class="text-muted">ภาษาอังกฤษ/ตัวเลข/ขีดกลาง ใช้สำหรับระบุโครงการและชื่อไฟล์ Export</small>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="projectName">ชื่อโครงการ <span class="text-danger">*</span></label>
+            <input type="text" class="form-input" id="projectName" required placeholder="เช่น โครงการอาคารสำนักงานพระราม 9">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="projectDesc">รายละเอียดเพิ่มเติม</label>
+            <input type="text" class="form-input" id="projectDesc" placeholder="สถานที่ตั้ง หรือหมายเหตุคลังสินค้า">
+          </div>
+
+          <div class="form-group" id="cloneGroup">
+            <label class="form-label" for="cloneFromProject">คัดลอกโครงสร้างรายการสินค้าจากโครงการเดิม (สต๊อก 0 + แชร์ภาพเดิม)</label>
+            <select class="form-select" id="cloneFromProject">
+              <option value="">-- เริ่มต้นด้วยคลังสินค้าว่างเปล่า --</option>
+            </select>
+            <small class="text-muted">คัดลอกรหัส ชื่อ หมวดหมู่ และเชื่อมโยงภาพเดิมจากคลังกลาง (ไม่กินพื้นที่ Storage เพิ่ม) โดยตั้งยอดสต๊อกเริ่มต้นเป็น 0</small>
+          </div>
+
+          <div class="form-group" id="projectStatusGroup" style="display: none;">
+            <label class="form-label" for="projectIsActive">สถานะโครงการ</label>
+            <select class="form-select" id="projectIsActive">
+              <option value="1">เปิดใช้งาน (Active)</option>
+              <option value="0">ปิดใช้งาน (Inactive)</option>
+            </select>
+          </div>
+
+          <div id="projectFormError" class="text-danger" style="font-size: 0.85rem; display: none;"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" onclick="closeProjectModal()">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveProject">บันทึกโครงการ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    const user = getUser();
+    if (!user || user.role !== 'admin') {
+      document.body.innerHTML = '<div style="padding: 4rem 2rem; text-align: center; color: var(--text-danger); background: var(--bg-app); min-height: 100vh;"><h1>403 Forbidden</h1><p style="color: var(--text-secondary); margin: 0.75rem 0 1.5rem;">คุณไม่มีสิทธิ์เข้าถึงหน้าจัดการโครงการ (เฉพาะ Admin)</p><a href="/" class="btn btn-primary">กลับหน้าแรก</a></div>';
+      setTimeout(() => { window.location.href = '/'; }, 3000);
+    }
+
+    let projectsList = [];
+
+    function formatBytes(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    async function loadProjectsAndStats() {
+      try {
+        const [projRes, statRes] = await Promise.all([
+          fetch('/api/projects'),
+          fetch('/api/system/storage-stats')
+        ]);
+
+        if (projRes.ok) {
+          const data = await projRes.json();
+          projectsList = Array.isArray(data) ? data : (data.projects || []);
+          setAllowedProjects(projectsList.filter(p => p.is_active));
+          renderProjectsTable();
+          renderProjectKpis();
+        } else {
+          showToast('ไม่สามารถโหลดรายการโครงการได้', 'error');
+        }
+
+        if (statRes.ok) {
+          const stats = await statRes.json();
+          document.getElementById('kpiSavedSpace').textContent = formatBytes(stats.estimatedSavedBytes || 0);
+          document.getElementById('kpiSavedSub').textContent =
+            `แชร์ภาพร่วมกัน ${formatNumber(stats.sharedReuseCount || 0)} รายการ (${formatNumber(stats.uniqueImages || 0)} ไฟล์จริง)`;
+        }
+      } catch (err) {
+        showToast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error');
+      }
+    }
+
+    function renderProjectKpis() {
+      const total = projectsList.length;
+      const active = projectsList.filter(p => p.is_active).length;
+      const totalProducts = projectsList.reduce((acc, p) => acc + Number(p.product_count || 0), 0);
+      const totalTechs = projectsList.reduce((acc, p) => acc + Number(p.technician_count || 0), 0);
+
+      document.getElementById('kpiProjectsCount').textContent = formatNumber(total);
+      document.getElementById('kpiProjectsSub').textContent = `เปิดใช้งานอยู่ ${formatNumber(active)} โครงการ`;
+      document.getElementById('kpiProductsCount').textContent = formatNumber(totalProducts);
+      document.getElementById('kpiTechsCount').textContent = formatNumber(totalTechs);
+    }
+
+    function renderProjectsTable() {
+      const tbody = document.getElementById('projectsTableBody');
+      const activeProjId = getActiveProjectId();
+
+      if (projectsList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">ยังไม่มีโครงการในระบบ</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = projectsList.map(p => {
+        const isCurrent = Number(p.id) === Number(activeProjId);
+        const statusBadge = p.is_active
+          ? '<span class="badge badge-success">ใช้งาน</span>'
+          : '<span class="badge badge-danger">ปิดใช้งาน</span>';
+        const defaultTag = p.is_default ? '<span class="proj-default-tag">ค่าเริ่มต้น</span>' : '';
+        const currentTag = isCurrent ? '<span class="proj-active-row-tag">กำลังใช้งาน</span>' : '';
+
+        return `
+          <tr>
+            <td><span class="proj-code-pill">${escapeHtml(p.code)}</span></td>
+            <td>
+              <div style="font-weight: 600; color: var(--text-primary);">
+                ${escapeHtml(p.name)}${defaultTag}${currentTag}
+              </div>
+              ${p.description ? `<div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">${escapeHtml(p.description)}</div>` : ''}
+            </td>
+            <td>
+              <div class="proj-stats-inline">
+                <span class="proj-stat-chip">สินค้า ${formatNumber(p.product_count || 0)}</span>
+                <span class="proj-stat-chip">ช่าง ${formatNumber(p.technician_count || 0)}</span>
+                <span class="proj-stat-chip">เจ้าหน้าที่ ${formatNumber(p.staff_count || 0)}</span>
+              </div>
+            </td>
+            <td>${statusBadge}</td>
+            <td>
+              <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                ${p.is_active ? `
+                  <button type="button" class="btn btn-primary btn-sm" onclick="switchToProject(${p.id})" title="สลับไปจัดการคลังนี้">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    <span>สลับเข้าคลังนี้</span>
+                  </button>
+                ` : ''}
+                <button type="button" class="btn btn-ghost btn-sm" onclick="editProject(${p.id})">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                  <span>แก้ไข</span>
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="syncSharedImages(${p.id}, this)" title="จับคู่ภาพสินค้าจากคลังกลางให้สินค้าที่ยังไม่มีภาพ">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                  <span>ซิงค์ภาพกลาง</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function switchToProject(id) {
+      setActiveProjectId(id);
+      window.location.href = '/';
+    }
+
+    async function syncSharedImages(id, btn) {
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch(`/api/projects/${id}/sync-images`, { method: 'POST' });
+        const data = await res.json();
+        if (res.ok) {
+          const matched = data.matched ?? data.updated ?? 0;
+          showToast(`ซิงค์ภาพกลางสำเร็จ — จับคู่ภาพได้ ${formatNumber(matched)} รายการ`, 'success');
+          loadProjectsAndStats();
+        } else {
+          showToast(data.error || 'ซิงค์ภาพกลางไม่สำเร็จ', 'error');
+        }
+      } catch (err) {
+        showToast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function openProjectModal() {
+      document.getElementById('projectForm').reset();
+      document.getElementById('projectId').value = '';
+      document.getElementById('projectModalTitle').textContent = 'สร้างโครงการใหม่';
+      document.getElementById('projectCode').readOnly = false;
+      document.getElementById('cloneGroup').style.display = 'block';
+      document.getElementById('projectStatusGroup').style.display = 'none';
+      document.getElementById('projectFormError').style.display = 'none';
+
+      const cloneSel = document.getElementById('cloneFromProject');
+      cloneSel.innerHTML = '<option value="">-- เริ่มต้นด้วยคลังสินค้าว่างเปล่า --</option>' +
+        projectsList.map(p => `<option value="${p.id}">${escapeHtml(p.code)} — ${escapeHtml(p.name)} (${formatNumber(p.product_count || 0)} รายการ)</option>`).join('');
+
+      document.getElementById('projectModalOverlay').classList.remove('hidden');
+    }
+
+    function editProject(id) {
+      const p = projectsList.find(x => Number(x.id) === Number(id));
+      if (!p) return;
+
+      document.getElementById('projectId').value = p.id;
+      document.getElementById('projectModalTitle').textContent = 'แก้ไขข้อมูลโครงการ';
+      document.getElementById('projectCode').value = p.code || '';
+      document.getElementById('projectCode').readOnly = Boolean(p.is_default);
+      document.getElementById('projectName').value = p.name || '';
+      document.getElementById('projectDesc').value = p.description || '';
+      document.getElementById('cloneGroup').style.display = 'none';
+      document.getElementById('projectStatusGroup').style.display = p.is_default ? 'none' : 'block';
+      document.getElementById('projectIsActive').value = p.is_active ? '1' : '0';
+      document.getElementById('projectFormError').style.display = 'none';
+
+      document.getElementById('projectModalOverlay').classList.remove('hidden');
+    }
+
+    function closeProjectModal() {
+      document.getElementById('projectModalOverlay').classList.add('hidden');
+    }
+
+    async function saveProject(e) {
+      e.preventDefault();
+      const id = document.getElementById('projectId').value;
+      const code = document.getElementById('projectCode').value.trim().toUpperCase();
+      const name = document.getElementById('projectName').value.trim();
+      const description = document.getElementById('projectDesc').value.trim();
+      const cloneVal = document.getElementById('cloneFromProject').value;
+      const is_active = parseInt(document.getElementById('projectIsActive').value, 10);
+
+      const btn = document.getElementById('btnSaveProject');
+      const errEl = document.getElementById('projectFormError');
+      btn.disabled = true;
+      errEl.style.display = 'none';
+
+      const payload = { code, name, description };
+      if (!id && cloneVal) {
+        payload.clone_from_project_id = parseInt(cloneVal, 10);
+      }
+      if (id && document.getElementById('projectStatusGroup').style.display !== 'none') {
+        payload.is_active = is_active;
+      }
+
+      try {
+        const res = await fetch(id ? `/api/projects/${id}` : '/api/projects', {
+          method: id ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (res.ok) {
+          showToast(id ? 'อัปเดตโครงการสำเร็จ' : 'สร้างโครงการใหม่สำเร็จ', 'success');
+          closeProjectModal();
+          await loadProjectsAndStats();
+        } else {
+          errEl.textContent = data.error || 'ไม่สามารถบันทึกโครงการได้';
+          errEl.style.display = 'block';
+        }
+      } catch (err) {
+        errEl.textContent = 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้';
+        errEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    if (user && user.role === 'admin') {
+      loadProjectsAndStats();
+    }
+  </script>
+</body>
+</html>

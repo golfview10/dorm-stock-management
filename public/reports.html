@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="รายงานการเบิก รับเข้า คืนสินค้า และประวัติระบบแบบละเอียด">
+  <title>รายงาน — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .report-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    @media (min-width: 769px) {
+      .report-header-row {
+        padding-right: 3.5rem;
+      }
+    }
+    .report-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+    @media (max-width: 900px) {
+      .report-summary-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+    .summary-cell {
+      padding: 0.9rem 1.15rem;
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+    .summary-cell:last-child {
+      border-right: none;
+    }
+    .summary-cell-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .summary-cell-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+      display: flex;
+      align-items: baseline;
+      gap: 0.45rem;
+    }
+    .summary-cell-sub {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+    .tech-pill-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .tech-summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      font-size: 0.82rem;
+      color: var(--text-primary);
+    }
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+      align-items: center;
+    }
+    .preset-btn {
+      padding: 0.35rem 0.8rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .preset-btn:hover {
+      border-color: var(--border-focus);
+      color: var(--text-primary);
+    }
+    .preset-btn.active {
+      background: var(--brand-primary-hover);
+      border-color: var(--brand-primary-hover);
+      color: #ffffff;
+    }
+    .report-tabs {
+      display: flex;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .report-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.65rem 1.1rem;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .report-tab-btn:hover {
+      color: var(--text-primary);
+    }
+    .report-tab-btn.active {
+      color: var(--text-accent);
+      border-bottom-color: var(--text-accent);
+    }
+    .report-tab-count {
+      font-size: 0.72rem;
+      padding: 0.1rem 0.45rem;
+      border-radius: 9999px;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      font-variant-numeric: tabular-nums;
+    }
+    .report-tab-btn.active .report-tab-count {
+      background: var(--brand-primary-light);
+      color: var(--text-accent);
+      border-color: var(--brand-primary-border);
+    }
+    .action-code-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.12rem 0.42rem;
+      border-radius: 4px;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-color);
+      display: inline-block;
+      margin-top: 3px;
+    }
+    .json-viewer {
+      background: #0b1120;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      color: #7dd3fc;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      overflow-x: auto;
+      max-height: 380px;
+    }
+    [data-theme="light"] .json-viewer {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+    .print-range-label,
+    .print-project-label {
+      display: none;
+    }
+    @media print {
+      .print-project-label {
+        display: block;
+        text-align: center;
+        font-size: 12pt;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        color: #111;
+      }
+      .print-range-label {
+        display: block;
+        text-align: center;
+        font-size: 11pt;
+        margin-bottom: 1rem;
+        color: #333;
+      }
+      .page-header h1 { color: #000 !important; }
+      .page-header p { color: #333 !important; }
+      .report-summary-strip {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .summary-cell {
+        border-right-color: #cbd5e1 !important;
+      }
+      .summary-cell-label,
+      .summary-cell-sub {
+        color: #475569 !important;
+      }
+      .summary-cell-value {
+        color: #0f172a !important;
+      }
+      .tech-summary-pill {
+        background: #f8fafc !important;
+        border-color: #cbd5e1 !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="mobile-toggle" onclick="toggleSidebar()" id="mobileToggle" aria-label="เปิดเมนู"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+          <div class="brand-icon-wrapper">
+            <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>จัดการสต๊อกหอพัก</span>
+              <span class="brand-badge">PRO</span>
+            </div>
+            <div class="brand-subtitle">ระบบจัดการคลังสินค้า</div>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">เมนูหลัก</div>
+          <a href="/" class="nav-item" id="nav-dashboard">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>แดชบอร์ด</span>
+          </a>
+          <a href="/withdraw.html" class="nav-item" id="nav-withdraw">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="nav-item" id="nav-stock-in">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนสต๊อก</span>
+          </a>
+          <a href="/products.html" class="nav-item" id="nav-products">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+            <span>รายการสินค้า</span>
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">เครื่องมือ</div>
+          <a href="/barcode.html" class="nav-item" id="nav-barcode">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+          <a href="/technicians.html" class="nav-item" id="nav-technicians">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการช่าง</span>
+          </a>
+          <a href="/reports.html" class="nav-item active" id="nav-reports">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>รายงาน</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div class="report-header-row">
+          <div style="display: flex; align-items: center; gap: 0.85rem;">
+            <div class="header-badge">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="20" x2="18" y2="10"></line>
+                <line x1="12" y1="20" x2="12" y2="4"></line>
+                <line x1="6" y1="20" x2="6" y2="14"></line>
+              </svg>
+            </div>
+            <div>
+              <h1>รายงานและประวัติแบบละเอียด</h1>
+              <p>ตรวจสอบรายการเบิก รับเข้า รับคืนจากช่าง (พร้อมผู้รับคืน) และประวัติระบบตามช่วงเวลา</p>
+            </div>
+          </div>
+          <div class="no-print" style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+            <div id="activeProjectHeaderBadge"></div>
+            <button class="btn btn-primary" onclick="exportCSV()" title="ส่งออกรายการที่แสดงอยู่เป็นไฟล์ CSV">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Export CSV</span>
+            </button>
+            <button class="btn btn-ghost" onclick="window.print()" title="พิมพ์รายงาน">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              <span>พิมพ์รายงาน</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="print-project-label" id="printProjectLabel"></div>
+      <div class="print-range-label" id="printRangeLabel"></div>
+
+      <!-- Date Range & Filters -->
+      <div class="card mb-2 no-print">
+        <div class="preset-bar">
+          <span class="text-muted" style="font-size: 0.8rem; font-weight: 600; margin-right: 0.25rem;">ช่วงเวลาด่วน:</span>
+          <button type="button" class="preset-btn" data-preset="today" onclick="applyDatePreset('today')">วันนี้</button>
+          <button type="button" class="preset-btn active" data-preset="7d" onclick="applyDatePreset('7d')">7 วันล่าสุด</button>
+          <button type="button" class="preset-btn" data-preset="30d" onclick="applyDatePreset('30d')">30 วันล่าสุด</button>
+          <button type="button" class="preset-btn" data-preset="month" onclick="applyDatePreset('month')">เดือนนี้</button>
+          <button type="button" class="preset-btn" data-preset="all" onclick="applyDatePreset('all')">ทั้งหมด</button>
+        </div>
+
+        <div class="filter-bar" style="margin-bottom: 0; align-items: flex-end;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">ตั้งแต่วันที่</label>
+            <input type="date" class="form-input" id="startDate" onchange="onManualDateChange()">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">ถึงวันที่</label>
+            <input type="date" class="form-input" id="endDate" onchange="onManualDateChange()">
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">ประเภทรายการ</label>
+            <select class="form-select" id="movementType" onchange="loadReport()">
+              <option value="all">ทุกประเภท</option>
+              <option value="withdraw">เบิกสินค้า</option>
+              <option value="return">รับคืนจากช่าง</option>
+              <option value="stock_in">รับเข้าสต๊อกทั่วไป</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label">ช่าง</label>
+            <select class="form-select" id="reportTech" onchange="loadReport()">
+              <option value="">ทุกคน</option>
+            </select>
+          </div>
+          <div class="search-wrapper" style="min-width: 220px;">
+            <span class="search-icon">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <input type="text" class="form-input" id="reportSearch" placeholder="ค้นหารหัส, ชื่อสินค้า, ผู้รับคืน..." oninput="debounceSearch()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Ledger Summary Strip -->
+      <div class="report-summary-strip" id="reportKpis">
+        <div class="summary-cell">
+          <span class="summary-cell-label">เบิกสินค้าออก</span>
+          <div class="summary-cell-value text-danger">
+            <span id="kpiWithdraw">0</span>
+            <span class="summary-cell-sub" id="kpiWithdrawSub">ครั้ง (0 ชิ้น)</span>
+          </div>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-cell-label">รับคืนจากช่าง</span>
+          <div class="summary-cell-value text-warning">
+            <span id="kpiReturn">0</span>
+            <span class="summary-cell-sub" id="kpiReturnSub">ครั้ง (0 ชิ้น)</span>
+          </div>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-cell-label">รับเข้าสต๊อกทั่วไป</span>
+          <div class="summary-cell-value text-success">
+            <span id="kpiStockIn">0</span>
+            <span class="summary-cell-sub" id="kpiStockInSub">ครั้ง (0 ชิ้น)</span>
+          </div>
+        </div>
+        <div class="summary-cell">
+          <span class="summary-cell-label">กิจกรรมระบบทั้งหมด</span>
+          <div class="summary-cell-value text-accent">
+            <span id="kpiActivity">0</span>
+            <span class="summary-cell-sub">รายการ</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Technician Summary Strip (shown only when data exists) -->
+      <div class="card mb-2" id="techSummaryCard" style="display: none; padding: 1rem 1.25rem;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.65rem;">
+          <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-secondary);">สรุปยอดเบิก–คืนตามช่างในช่วงเวลานี้</span>
+        </div>
+        <div id="techSummary" class="tech-pill-strip"></div>
+      </div>
+
+      <!-- Detailed Logs Tabs Card -->
+      <div class="card">
+        <div class="report-tabs no-print">
+          <button type="button" class="report-tab-btn active" id="tabMovements" onclick="switchReportTab('movements')">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="17 1 21 5 17 9"></polyline>
+              <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+              <polyline points="7 23 3 19 7 15"></polyline>
+              <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+            </svg>
+            <span>ประวัติเคลื่อนไหวสต๊อก (เบิก / คืน / รับเข้า)</span>
+            <span class="report-tab-count" id="tabMovementsCount">0</span>
+          </button>
+          <button type="button" class="report-tab-btn" id="tabActivity" onclick="switchReportTab('activity')">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            <span>ประวัติกิจกรรมระบบทั้งหมด (All Logs)</span>
+            <span class="report-tab-count" id="tabActivityCount">0</span>
+          </button>
+        </div>
+
+        <div id="movementsView">
+          <div id="reportTable">
+            <div class="loading-overlay">
+              <div class="loading-spinner"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="activityView" style="display: none;">
+          <div id="activityLogsTable">
+            <div class="loading-overlay">
+              <div class="loading-spinner"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Log Details Modal -->
+  <div class="modal-overlay hidden" id="logDetailModal">
+    <div class="modal" style="max-width: 620px;">
+      <div class="modal-header">
+        <h3 class="modal-title">รายละเอียดกิจกรรม (Log Details)</h3>
+        <button class="modal-close" onclick="closeLogDetailModal()" aria-label="ปิด">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem; font-size: 0.85rem;">
+          <div>
+            <span class="text-muted">วัน-เวลา:</span>
+            <div style="font-weight: 600; color: var(--text-primary);" id="modalLogTime">-</div>
+          </div>
+          <div>
+            <span class="text-muted">ผู้ดำเนินการ / ผู้รับคืน:</span>
+            <div style="font-weight: 600; color: var(--text-primary);" id="modalLogUser">-</div>
+          </div>
+          <div>
+            <span class="text-muted">หมวดหมู่:</span>
+            <div id="modalLogType">-</div>
+          </div>
+          <div>
+            <span class="text-muted">IP Address:</span>
+            <div style="font-family: monospace; color: var(--text-secondary);" id="modalLogIp">-</div>
+          </div>
+        </div>
+        <div style="margin-bottom: 0.85rem;">
+          <span class="text-muted" style="font-size: 0.85rem;">รายละเอียด:</span>
+          <div style="font-weight: 600; color: var(--text-primary); margin-top: 2px;" id="modalLogDesc">-</div>
+        </div>
+        <div>
+          <span class="text-muted" style="font-size: 0.85rem; display: block; margin-bottom: 0.35rem;">ข้อมูลเชิงลึก (JSON):</span>
+          <pre class="json-viewer" id="modalLogJson">{}</pre>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeLogDetailModal()">ปิดหน้าต่าง</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    let currentMovements = [];
+    let currentActivityLogs = [];
+    let activeReportTab = 'movements';
+    let searchTimeout = null;
+    let sseDisconnect = null;
+
+    function toLocalDateInputValue(d) {
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function parseUtcDate(str) {
+      if (!str) return null;
+      return new Date(str.includes('T') ? str : str.replace(' ', 'T') + 'Z');
+    }
+
+    function formatThaiDateTime(str) {
+      const d = parseUtcDate(str);
+      if (!d || Number.isNaN(d.getTime())) return '-';
+      return d.toLocaleString('th-TH', {
+        day: '2-digit',
+        month: 'short',
+        year: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function updatePrintProjectLabel(projObj) {
+      const el = document.getElementById('printProjectLabel');
+      if (!el) return;
+      const proj = projObj || (typeof getActiveProject === 'function' ? getActiveProject() : null);
+      if (proj && (proj.name || proj.code)) {
+        el.textContent = `โครงการ / คลังสินค้า: ${proj.code ? `[${proj.code}] ` : ''}${proj.name || ''}`;
+      } else {
+        el.textContent = 'โครงการ / คลังสินค้า: คลังปัจจุบัน';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof injectActiveProjectBadge === 'function') {
+        injectActiveProjectBadge('#activeProjectHeaderBadge');
+      }
+      updatePrintProjectLabel();
+      loadTechnicians();
+      applyDatePreset('7d');
+
+      if (typeof window.connectRealtimeEvents === 'function') {
+        sseDisconnect = window.connectRealtimeEvents((ev) => {
+          if (!ev || !ev.type) return;
+          if (!['stock_changed', 'withdrawal_created', 'return_created', 'product_changed'].includes(ev.type)) return;
+          const modal = document.getElementById('logDetailModal');
+          const modalOpen = modal && !modal.classList.contains('hidden');
+          const searchFocused = document.activeElement && document.activeElement.id === 'reportSearch';
+          if (!modalOpen && !searchFocused && document.visibilityState === 'visible') {
+            loadReport();
+          }
+        });
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (typeof sseDisconnect === 'function') sseDisconnect();
+    });
+
+    function setActivePresetButton(preset) {
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.preset === preset);
+      });
+    }
+
+    function applyDatePreset(preset) {
+      const today = new Date();
+      const startInput = document.getElementById('startDate');
+      const endInput = document.getElementById('endDate');
+
+      if (preset === 'today') {
+        const t = toLocalDateInputValue(today);
+        startInput.value = t;
+        endInput.value = t;
+      } else if (preset === '7d') {
+        const s = new Date(today);
+        s.setDate(s.getDate() - 6);
+        startInput.value = toLocalDateInputValue(s);
+        endInput.value = toLocalDateInputValue(today);
+      } else if (preset === '30d') {
+        const s = new Date(today);
+        s.setDate(s.getDate() - 29);
+        startInput.value = toLocalDateInputValue(s);
+        endInput.value = toLocalDateInputValue(today);
+      } else if (preset === 'month') {
+        const s = new Date(today.getFullYear(), today.getMonth(), 1);
+        startInput.value = toLocalDateInputValue(s);
+        endInput.value = toLocalDateInputValue(today);
+      } else {
+        startInput.value = '';
+        endInput.value = '';
+      }
+
+      setActivePresetButton(preset);
+      loadReport();
+    }
+
+    function onManualDateChange() {
+      setActivePresetButton('');
+      loadReport();
+    }
+
+    function debounceSearch() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(loadReport, 300);
+    }
+
+    function switchReportTab(tab) {
+      activeReportTab = tab;
+      document.getElementById('tabMovements').classList.toggle('active', tab === 'movements');
+      document.getElementById('tabActivity').classList.toggle('active', tab === 'activity');
+      document.getElementById('movementsView').style.display = tab === 'movements' ? 'block' : 'none';
+      document.getElementById('activityView').style.display = tab === 'activity' ? 'block' : 'none';
+    }
+
+    async function loadTechnicians() {
+      try {
+        const res = await fetch('/api/technicians');
+        const techs = await res.json();
+        const select = document.getElementById('reportTech');
+        techs.forEach(t => {
+          select.innerHTML += `<option value="${t.id}">${escapeHtml(t.name)}</option>`;
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadReport() {
+      const startDate = document.getElementById('startDate').value;
+      const endDate = document.getElementById('endDate').value;
+      const type = document.getElementById('movementType').value;
+      const techId = document.getElementById('reportTech').value;
+      const search = document.getElementById('reportSearch').value.trim();
+
+      // Update print header project & date range
+      updatePrintProjectLabel();
+      const rangeText = (startDate || endDate)
+        ? `ช่วงวันที่: ${startDate || 'เริ่มต้น'} ถึง ${endDate || 'ปัจจุบัน'}`
+        : 'ช่วงวันที่: ข้อมูลทั้งหมด';
+      document.getElementById('printRangeLabel').textContent = rangeText;
+
+      const params = new URLSearchParams();
+      if (startDate) params.set('startDate', startDate);
+      if (endDate) params.set('endDate', endDate);
+      if (type && type !== 'all') params.set('type', type);
+      if (techId) params.set('technician_id', techId);
+      if (search) params.set('search', search);
+
+      try {
+        const res = await fetch(`/api/reports/overview?${params.toString()}`);
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'โหลดรายงานไม่สำเร็จ', 'error');
+          return;
+        }
+        if (data.project) {
+          updatePrintProjectLabel(data.project);
+        }
+
+        const s = data.summary || {};
+        document.getElementById('kpiWithdraw').textContent = formatNumber(s.withdrawCount || 0);
+        document.getElementById('kpiWithdrawSub').textContent = `ครั้ง (รวม ${formatNumber(s.withdrawQty || 0)} ชิ้น)`;
+
+        document.getElementById('kpiReturn').textContent = formatNumber(s.returnCount || 0);
+        document.getElementById('kpiReturnSub').textContent = `ครั้ง (รวม ${formatNumber(s.returnQty || 0)} ชิ้น)`;
+
+        document.getElementById('kpiStockIn').textContent = formatNumber(s.stockInCount || 0);
+        document.getElementById('kpiStockInSub').textContent = `ครั้ง (รวม ${formatNumber(s.stockInQty || 0)} ชิ้น)`;
+
+        document.getElementById('kpiActivity').textContent = formatNumber(s.activityCount || 0);
+
+        currentMovements = data.movements || [];
+        currentActivityLogs = data.activityLogs || [];
+
+        document.getElementById('tabMovementsCount').textContent = formatNumber(currentMovements.length);
+        document.getElementById('tabActivityCount').textContent = formatNumber(currentActivityLogs.length);
+
+        renderTechSummary(data.byTechnician || []);
+        renderMovementsTable(currentMovements);
+        renderActivityLogsTable(currentActivityLogs);
+      } catch (err) {
+        console.error(err);
+        showToast('เกิดข้อผิดพลาดในการโหลดรายงาน', 'error');
+      }
+    }
+
+    function renderTechSummary(byTech) {
+      const card = document.getElementById('techSummaryCard');
+      const container = document.getElementById('techSummary');
+      if (!byTech || byTech.length === 0) {
+        card.style.display = 'none';
+        container.innerHTML = '';
+        return;
+      }
+
+      card.style.display = 'block';
+      container.innerHTML = byTech.map(t => `
+        <div class="tech-summary-pill">
+          <strong>${escapeHtml(t.name)}</strong>
+          <span class="badge badge-danger">เบิก ${formatNumber(t.total_qty)} ชิ้น (${t.items} รายการ)</span>
+          ${t.returned_qty > 0 ? `<span class="badge badge-success">คืนแล้ว ${formatNumber(t.returned_qty)}</span>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function getMovementBadge(type) {
+      if (type === 'withdraw') return '<span class="badge badge-danger">เบิกสินค้า</span>';
+      if (type === 'return') return '<span class="badge badge-warning">รับคืนจากช่าง</span>';
+      return '<span class="badge badge-success">รับเข้าสต๊อก</span>';
+    }
+
+    function renderMovementsTable(movements) {
+      const container = document.getElementById('reportTable');
+      if (movements.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></div>
+            <div class="empty-state-title">ไม่มีประวัติการเคลื่อนไหวสต๊อกในช่วงเวลานี้</div>
+            <div class="empty-state-desc">ลองขยายช่วงวันที่ หรือกดปุ่ม "ทั้งหมด" ด้านบน</div>
+          </div>
+        `;
+        return;
+      }
+
+      let html = `
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>วัน-เวลา</th>
+                <th>ประเภท</th>
+                <th>รหัสสินค้า</th>
+                <th>ชื่อสินค้า</th>
+                <th class="text-right">จำนวน</th>
+                <th>ช่าง / ผู้เบิก</th>
+                <th>ผู้ทำรายการ / ผู้รับคืน</th>
+                <th>หมายเหตุ</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      movements.forEach((m, i) => {
+        const dt = formatThaiDateTime(m.created_at);
+        const qtyPrefix = m.movement_type === 'withdraw' ? '-' : '+';
+        const qtyClass = m.movement_type === 'withdraw' ? 'qty-low' : 'qty-ok';
+
+        let extraStatus = '';
+        if (m.movement_type === 'withdraw' && m.returned_quantity > 0) {
+          extraStatus = m.returned_quantity >= m.quantity
+            ? `<div style="margin-top: 3px;"><span class="badge badge-success" style="font-size: 0.7rem;">คืนครบ (${m.returned_quantity})</span></div>`
+            : `<div style="margin-top: 3px;"><span class="badge badge-info" style="font-size: 0.7rem;">คืนแล้ว ${m.returned_quantity}/${m.quantity}</span></div>`;
+        }
+
+        const operatorRoleLabel = m.movement_type === 'return'
+          ? 'ผู้รับคืน'
+          : (m.movement_type === 'withdraw' ? 'ผู้จ่ายของ' : 'ผู้รับเข้า');
+        const operatorDisplay = m.operator_name && m.operator_name !== '-'
+          ? `<div style="font-weight: 600;">${escapeHtml(m.operator_name)}</div><div class="text-muted" style="font-size: 0.74rem;">${operatorRoleLabel}${m.operator_username && m.operator_username !== '-' ? ` (${escapeHtml(m.operator_username)})` : ''}</div>`
+          : '<span class="text-muted">-</span>';
+
+        html += `
+          <tr>
+            <td class="text-muted">${i + 1}</td>
+            <td class="text-muted" style="white-space: nowrap; font-size: 0.82rem;">${dt}</td>
+            <td>${getMovementBadge(m.movement_type)}</td>
+            <td class="code-cell">${escapeHtml(m.code)}</td>
+            <td style="font-weight: 500;">${escapeHtml(m.product_name)}</td>
+            <td class="qty-cell text-right ${qtyClass}" style="white-space: nowrap;">
+              ${qtyPrefix}${formatNumber(m.quantity)} <span class="text-muted" style="font-weight: 400; font-size: 0.78rem;">${escapeHtml(m.unit || '')}</span>
+              ${extraStatus}
+            </td>
+            <td>${m.technician_name ? escapeHtml(m.technician_name) : '<span class="text-muted">-</span>'}</td>
+            <td>${operatorDisplay}</td>
+            <td class="text-muted" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(m.note || '')}">${escapeHtml(m.note || '-')}</td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table></div>';
+      container.innerHTML = html;
+    }
+
+    function getActivityBadge(type) {
+      const map = {
+        'สินค้า': 'badge-info',
+        'สต็อก': 'badge-success',
+        'คืนสต๊อก': 'badge-warning',
+        'ช่างเทคนิค': 'badge-info',
+        'ผู้ใช้งาน': 'badge-info',
+        'เข้าสู่ระบบ': 'badge-muted',
+        'ความปลอดภัย': 'badge-danger'
+      };
+      const cls = map[type] || 'badge-muted';
+      return `<span class="badge ${cls}">${escapeHtml(type || 'ทั่วไป')}</span>`;
+    }
+
+    function renderActivityLogsTable(logs) {
+      const container = document.getElementById('activityLogsTable');
+      if (logs.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg></div>
+            <div class="empty-state-title">ไม่มีประวัติกิจกรรมระบบในช่วงเวลานี้</div>
+            <div class="empty-state-desc">ลองเปลี่ยนช่วงวันที่หรือคำค้นหา</div>
+          </div>
+        `;
+        return;
+      }
+
+      let html = `
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th style="width: 150px;">วัน-เวลา</th>
+                <th style="width: 160px;">ผู้ดำเนินการ</th>
+                <th style="width: 110px;">หมวดหมู่</th>
+                <th>รายละเอียดกิจกรรม</th>
+                <th style="width: 115px;">IP Address</th>
+                <th style="width: 70px; text-align: center;" class="no-print">ข้อมูล</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      logs.forEach((log, idx) => {
+        const dt = formatThaiDateTime(log.created_at);
+        const hasDetails = log.details && log.details.trim() !== '' && log.details !== '{}';
+        html += `
+          <tr>
+            <td class="text-muted">${idx + 1}</td>
+            <td class="text-muted" style="white-space: nowrap; font-size: 0.82rem;">${dt}</td>
+            <td>
+              <div style="font-weight: 600;">${escapeHtml(log.user_display_name || log.username || 'ระบบ')}</div>
+              ${log.username ? `<div class="text-muted" style="font-size: 0.74rem;">${escapeHtml(log.username)}</div>` : ''}
+            </td>
+            <td>${getActivityBadge(log.action_type)}</td>
+            <td>
+              <div style="line-height: 1.45;">${escapeHtml(log.description)}</div>
+              <span class="action-code-pill">${escapeHtml(log.action)}</span>
+            </td>
+            <td style="font-family: monospace; font-size: 0.78rem; color: var(--text-secondary);">${escapeHtml(log.ip_address || '-')}</td>
+            <td style="text-align: center;" class="no-print">
+              ${hasDetails ? `
+                <button class="btn btn-ghost btn-sm" onclick="showLogDetail(${idx})" title="ดูข้อมูลเชิงลึก" aria-label="ดูข้อมูลเชิงลึก">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                  </svg>
+                </button>
+              ` : '<span class="text-muted">-</span>'}
+            </td>
+          </tr>
+        `;
+      });
+
+      html += '</tbody></table></div>';
+      container.innerHTML = html;
+    }
+
+    function showLogDetail(idx) {
+      const log = currentActivityLogs[idx];
+      if (!log) return;
+
+      document.getElementById('modalLogTime').textContent = formatThaiDateTime(log.created_at);
+      document.getElementById('modalLogUser').textContent = `${log.user_display_name || log.username || 'ระบบ'}${log.username ? ` (${log.username})` : ''}`;
+      document.getElementById('modalLogType').innerHTML = `${getActivityBadge(log.action_type)} <span class="action-code-pill">${escapeHtml(log.action)}</span>`;
+      document.getElementById('modalLogIp').textContent = log.ip_address || '-';
+      document.getElementById('modalLogDesc').textContent = log.description || '-';
+
+      let formatted = log.details || 'ไม่มีข้อมูลเพิ่มเติม';
+      try {
+        formatted = JSON.stringify(JSON.parse(log.details), null, 2);
+      } catch (_) {}
+      document.getElementById('modalLogJson').textContent = formatted;
+      document.getElementById('logDetailModal').classList.remove('hidden');
+    }
+
+    function closeLogDetailModal() {
+      document.getElementById('logDetailModal').classList.add('hidden');
+    }
+
+    function csvCell(v) {
+      if (v === null || v === undefined) return '';
+      const s = String(v);
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+
+    function exportCSV() {
+      const startDate = document.getElementById('startDate').value || 'all';
+      const endDate = document.getElementById('endDate').value || 'now';
+      const typeNames = { withdraw: 'เบิกสินค้า', return: 'รับคืนจากช่าง', stock_in: 'รับเข้าสต๊อก' };
+
+      if (activeReportTab === 'movements') {
+        if (currentMovements.length === 0) {
+          showToast('ไม่มีข้อมูลเคลื่อนไหวสต๊อกให้ส่งออก', 'warning');
+          return;
+        }
+        const rows = [
+          ['ลำดับ', 'วัน-เวลา', 'ประเภท', 'รหัสสินค้า', 'ชื่อสินค้า', 'จำนวน', 'คืนแล้ว', 'หน่วย', 'ช่าง/ผู้เบิก', 'ผู้ทำรายการ/ผู้รับคืน', 'Username', 'หมายเหตุ'],
+          ...currentMovements.map((m, i) => [
+            i + 1,
+            formatThaiDateTime(m.created_at),
+            typeNames[m.movement_type] || m.movement_type,
+            m.code,
+            m.product_name,
+            m.quantity,
+            m.returned_quantity ?? '',
+            m.unit || '',
+            m.technician_name || '-',
+            m.operator_name || '-',
+            m.operator_username || '-',
+            m.note || ''
+          ])
+        ];
+        const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+        downloadBlob(csv, `รายงานเคลื่อนไหวสต๊อก_${startDate}_ถึง_${endDate}.csv`);
+      } else {
+        if (currentActivityLogs.length === 0) {
+          showToast('ไม่มีข้อมูลกิจกรรมระบบให้ส่งออก', 'warning');
+          return;
+        }
+        const rows = [
+          ['ลำดับ', 'วัน-เวลา', 'ผู้ดำเนินการ', 'Username', 'หมวดหมู่', 'รหัสกิจกรรม', 'รายละเอียด', 'IP Address'],
+          ...currentActivityLogs.map((l, i) => [
+            i + 1,
+            formatThaiDateTime(l.created_at),
+            l.user_display_name || l.username || 'ระบบ',
+            l.username || '-',
+            l.action_type,
+            l.action,
+            l.description,
+            l.ip_address || '-'
+          ])
+        ];
+        const csv = '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+        downloadBlob(csv, `รายงานกิจกรรมระบบ_${startDate}_ถึง_${endDate}.csv`);
+      }
+      showToast('Export CSV สำเร็จ', 'success');
+    }
+
+    function downloadBlob(content, filename) {
+      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

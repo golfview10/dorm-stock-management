@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="พิมพ์บาร์โค้ดสินค้า">
+  <title>พิมพ์บาร์โค้ด — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/JsBarcode.all.min.js"></script>
+  <style>
+    @media (min-width: 769px) {
+      .page-header-clearance { padding-right: 3.5rem; }
+    }
+    #selectedCount {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <button class="mobile-toggle" onclick="toggleSidebar()" id="mobileToggle" aria-label="เปิดเมนู"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+          <div class="brand-icon-wrapper">
+            <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>จัดการสต๊อกหอพัก</span>
+              <span class="brand-badge">PRO</span>
+            </div>
+            <div class="brand-subtitle">ระบบจัดการคลังสินค้า</div>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">เมนูหลัก</div>
+          <a href="/" class="nav-item" id="nav-dashboard">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>แดชบอร์ด</span>
+          </a>
+          <a href="/withdraw.html" class="nav-item" id="nav-withdraw">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="nav-item" id="nav-stock-in">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนสต๊อก</span>
+          </a>
+          <a href="/products.html" class="nav-item" id="nav-products">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+            <span>รายการสินค้า</span>
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">เครื่องมือ</div>
+          <a href="/barcode.html" class="nav-item active" id="nav-barcode">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+          <a href="/technicians.html" class="nav-item" id="nav-technicians">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการช่าง</span>
+          </a>
+          <a href="/reports.html" class="nav-item" id="nav-reports">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>รายงาน</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div class="page-header-clearance" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 0.85rem;">
+            <div class="header-badge">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 5v14"></path>
+                <path d="M8 5v14"></path>
+                <path d="M12 5v14"></path>
+                <path d="M17 5v14"></path>
+                <path d="M21 5v14"></path>
+              </svg>
+            </div>
+            <div>
+              <h1>พิมพ์บาร์โค้ด</h1>
+              <p>เลือกสินค้าเพื่อสร้างบาร์โค้ดแล้วพิมพ์เป็นสติกเกอร์สำหรับติดสินค้า</p>
+            </div>
+          </div>
+          <div id="activeProjectHeaderBadge"></div>
+        </div>
+      </div>
+
+      <!-- Search and select products -->
+      <div class="card mb-2 no-print">
+        <div class="card-header">
+          <h3 class="card-title">
+            <svg class="title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <span>เลือกสินค้า</span>
+          </h3>
+        </div>
+        <div class="filter-bar">
+          <div class="search-wrapper" style="max-width: 100%; flex: 1;">
+            <span class="search-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </span>
+            <input type="text" class="form-input" id="barcodeSearch" 
+                   placeholder="ค้นหารหัสหรือชื่อสินค้า..." oninput="debounceSearch()">
+          </div>
+          <button class="btn btn-primary" onclick="addAllVisible()">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>เพิ่มทั้งหมดที่แสดง</span>
+          </button>
+          <button class="btn btn-info" id="btnLoadAll" onclick="loadAllProducts()">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span>ดึงสินค้าทั้งหมด</span>
+          </button>
+          <button class="btn btn-ghost" onclick="clearSelected()">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18"></path>
+              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+            </svg>
+            <span>ล้าง</span>
+          </button>
+        </div>
+
+        <div id="searchResults" style="max-height: 300px; overflow-y: auto;"></div>
+      </div>
+
+      <!-- Selected products for printing -->
+      <div class="card mb-2 no-print">
+        <div class="card-header">
+          <h3 class="card-title">
+            <svg class="title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            <span>รายการที่เลือก (<span id="selectedCount">0</span>)</span>
+          </h3>
+          <button class="btn btn-success" onclick="window.print()">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </button>
+        </div>
+        <div id="selectedList" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+          <p class="text-muted" style="font-size: 0.85rem;">ยังไม่ได้เลือกสินค้า — ค้นหาแล้วคลิกเพื่อเพิ่ม</p>
+        </div>
+      </div>
+
+      <!-- Barcode Preview / Print Area -->
+      <div class="card" id="barcodePrintArea">
+        <div class="card-header no-print">
+          <h3 class="card-title">
+            <svg class="title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <span>ตัวอย่างบาร์โค้ด</span>
+          </h3>
+        </div>
+        <div class="barcode-grid" id="barcodeGrid">
+          <div class="empty-state no-print" style="grid-column: 1 / -1;">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14"></path><path d="M8 5v14"></path><path d="M12 5v14"></path><path d="M17 5v14"></path><path d="M21 5v14"></path></svg></div>
+            <div class="empty-state-title">เลือกสินค้าเพื่อสร้างบาร์โค้ด</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    let selectedProducts = [];
+    let searchTimeout = null;
+    let sseDisconnect = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof injectActiveProjectBadge === 'function') {
+        injectActiveProjectBadge('#activeProjectHeaderBadge');
+      }
+      if (typeof window.connectRealtimeEvents === 'function') {
+        sseDisconnect = window.connectRealtimeEvents((ev) => {
+          if (!ev || !ev.type) return;
+          if (['stock_changed', 'product_changed'].includes(ev.type)) {
+            const q = document.getElementById('barcodeSearch').value.trim();
+            if (q) searchProducts();
+          }
+        });
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (typeof sseDisconnect === 'function') sseDisconnect();
+    });
+
+    function debounceSearch() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(searchProducts, 300);
+    }
+
+    async function searchProducts() {
+      const query = document.getElementById('barcodeSearch').value.trim();
+      if (!query) {
+        document.getElementById('searchResults').innerHTML = '';
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/products?search=${encodeURIComponent(query)}&active=1&limit=20`);
+        const data = await res.json();
+        const container = document.getElementById('searchResults');
+
+        if (data.data.length === 0) {
+          container.innerHTML = '<p class="text-muted" style="padding: 0.5rem;">ไม่พบสินค้า</p>';
+          return;
+        }
+
+        let html = '<div class="table-wrapper"><table class="data-table"><thead><tr><th></th><th>รหัส</th><th>ชื่อสินค้า</th><th>หน่วย</th></tr></thead><tbody>';
+        data.data.forEach(p => {
+          const isSelected = selectedProducts.some(s => s.id === p.id);
+          html += `
+            <tr style="cursor: pointer;" onclick="toggleProduct(${JSON.stringify(p).replace(/"/g, '&quot;')})">
+              <td><input type="checkbox" ${isSelected ? 'checked' : ''} readonly style="pointer-events:none; accent-color: var(--brand-primary); width: 16px; height: 16px;"></td>
+              <td class="code-cell">${escapeHtml(p.code)}</td>
+              <td>${escapeHtml(p.name)}</td>
+              <td>${escapeHtml(p.unit || '-')}</td>
+            </tr>
+          `;
+        });
+        html += '</tbody></table></div>';
+        container.innerHTML = html;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function toggleProduct(product) {
+      const idx = selectedProducts.findIndex(p => p.id === product.id);
+      if (idx >= 0) {
+        selectedProducts.splice(idx, 1);
+      } else {
+        selectedProducts.push(product);
+      }
+      updateSelected();
+      searchProducts(); // refresh checkmarks
+    }
+
+    function addAllVisible() {
+      const rows = document.querySelectorAll('#searchResults tbody tr');
+      rows.forEach(row => {
+        const code = row.querySelector('.code-cell')?.textContent;
+        if (code && !selectedProducts.some(p => p.code === code)) {
+          // Re-search to get full data — simplified: trigger click
+          row.click();
+        }
+      });
+    }
+
+    async function loadAllProducts() {
+      const btn = document.getElementById('btnLoadAll');
+      const oldText = btn.innerHTML;
+      try {
+        btn.textContent = 'กำลังดึงข้อมูล...';
+        btn.disabled = true;
+
+        const res = await fetch(`/api/products?active=1&limit=5000`);
+        const data = await res.json();
+        
+        if (data.data && data.data.length > 0) {
+          const newProducts = data.data.filter(p => !selectedProducts.some(s => s.id === p.id));
+          selectedProducts = [...selectedProducts, ...newProducts];
+          updateSelected();
+          showToast(`เพิ่ม ${newProducts.length} รายการสำเร็จ`, 'success');
+        } else {
+          showToast('ไม่พบสินค้า', 'warning');
+        }
+        
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+      } catch (err) {
+        console.error(err);
+        showToast('เกิดข้อผิดพลาดในการดึงข้อมูล', 'error');
+        
+        btn.innerHTML = oldText;
+        btn.disabled = false;
+      }
+    }
+
+    function removeSelected(id) {
+      selectedProducts = selectedProducts.filter(p => p.id !== id);
+      updateSelected();
+      searchProducts();
+    }
+
+    function clearSelected() {
+      selectedProducts = [];
+      updateSelected();
+      searchProducts();
+    }
+
+    function updateSelected() {
+      document.getElementById('selectedCount').textContent = selectedProducts.length;
+      
+      const listContainer = document.getElementById('selectedList');
+      if (selectedProducts.length === 0) {
+        listContainer.innerHTML = '<p class="text-muted" style="font-size: 0.85rem;">ยังไม่ได้เลือกสินค้า</p>';
+      } else {
+        let html = '';
+        selectedProducts.forEach(p => {
+          html += `
+            <span class="badge badge-info" style="padding: 0.35rem 0.6rem; font-size: 0.8rem; cursor: pointer; gap: 0.35rem;" 
+                  onclick="removeSelected(${p.id})" title="คลิกเพื่อลบ">
+              <span>${escapeHtml(p.code)}</span>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </span>
+          `;
+        });
+        listContainer.innerHTML = html;
+      }
+
+      generateBarcodes();
+    }
+
+    function generateBarcodes() {
+      const grid = document.getElementById('barcodeGrid');
+      if (selectedProducts.length === 0) {
+        grid.innerHTML = `
+          <div class="empty-state no-print" style="grid-column: 1 / -1;">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v14"></path><path d="M8 5v14"></path><path d="M12 5v14"></path><path d="M17 5v14"></path><path d="M21 5v14"></path></svg></div>
+            <div class="empty-state-title">เลือกสินค้าเพื่อสร้างบาร์โค้ด</div>
+          </div>
+        `;
+        return;
+      }
+
+      let html = '';
+      selectedProducts.forEach(p => {
+        html += `
+          <div class="barcode-card">
+            <svg id="barcode-${p.id}"></svg>
+            <div class="barcode-name">${escapeHtml(p.name)}</div>
+          </div>
+        `;
+      });
+      grid.innerHTML = html;
+
+      // Generate barcodes using JsBarcode
+      selectedProducts.forEach(p => {
+        try {
+          JsBarcode(`#barcode-${p.id}`, p.code, {
+            format: 'CODE128',
+            width: 2,
+            height: 50,
+            displayValue: true,
+            fontSize: 14,
+            font: 'monospace',
+            margin: 5,
+            textMargin: 3
+          });
+        } catch (err) {
+          console.error(`Barcode error for ${p.code}:`, err);
+        }
+      });
+    }
+  </script>
+</body>
+</html>

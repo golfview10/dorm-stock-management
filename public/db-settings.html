@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ตั้งค่าการเชื่อมต่อฐานข้อมูล — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .db-settings-grid {
+      display: grid;
+      gap: 1.5rem;
+      max-width: 920px;
+    }
+
+    .status-overview-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .status-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .status-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .status-indicator-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: var(--radius-full);
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .status-indicator-badge .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .status-indicator-badge.is-online {
+      background: var(--accent-success-light);
+      color: var(--text-success);
+      border-color: var(--accent-success-border);
+    }
+    .status-indicator-badge.is-online .dot {
+      background: var(--accent-success);
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.75);
+    }
+
+    .status-indicator-badge.is-local {
+      background: var(--accent-warning-light);
+      color: var(--text-warning);
+      border-color: var(--accent-warning-border);
+    }
+    .status-indicator-badge.is-local .dot {
+      background: var(--accent-warning);
+    }
+
+    .status-indicator-badge.is-error {
+      background: var(--accent-danger-light);
+      color: var(--text-danger);
+      border-color: var(--accent-danger-border);
+    }
+    .status-indicator-badge.is-error .dot {
+      background: var(--accent-danger);
+    }
+
+    .status-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 1rem;
+    }
+
+    .status-meta-item {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+    }
+
+    .status-meta-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+      font-weight: 500;
+    }
+
+    .status-meta-value {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .mode-selector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .mode-option-card {
+      position: relative;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      padding: 1.1rem 1.15rem;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border-color);
+      background: var(--bg-secondary);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .mode-option-card:hover {
+      border-color: var(--brand-primary-border);
+      background: var(--bg-surface-hover);
+    }
+
+    .mode-option-card.selected {
+      border-color: var(--brand-primary);
+      background: var(--brand-primary-light);
+    }
+
+    .mode-option-card input[type="radio"] {
+      margin-top: 0.2rem;
+      accent-color: var(--brand-primary);
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .mode-option-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 0.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .mode-option-desc {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .mode-option-card:has(input:focus-visible) {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
+    .mode-option-card.disabled {
+      opacity: 0.58;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .cloud-lock-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.16rem 0.52rem;
+      border-radius: var(--radius-sm);
+      background: var(--accent-info-light);
+      color: var(--text-info);
+      border: 1px solid var(--accent-info-border);
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-top: 0.35rem;
+    }
+
+    .storage-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 0.85rem;
+      margin-top: 0.75rem;
+    }
+
+    .storage-stat-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.9rem 1rem;
+    }
+
+    .storage-stat-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-top: 0.2rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .storage-stat-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    .alert-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.95rem 1.1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      margin-bottom: 1.25rem;
+    }
+
+    .alert-banner svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .alert-banner.alert-warning {
+      background: var(--accent-warning-light);
+      border-color: var(--accent-warning-border);
+      color: var(--text-warning);
+    }
+
+    .alert-banner.alert-info {
+      background: var(--accent-info-light);
+      border-color: var(--accent-info-border);
+      color: var(--text-info);
+    }
+
+    .alert-banner.alert-success {
+      background: var(--accent-success-light);
+      border-color: var(--accent-success-border);
+      color: var(--text-success);
+    }
+
+    .alert-banner.alert-danger {
+      background: var(--accent-danger-light);
+      border-color: var(--accent-danger-border);
+      color: var(--text-danger);
+    }
+
+    .online-fields-panel {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .input-with-toggle {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-with-toggle .form-input {
+      padding-right: 2.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+
+    .btn-toggle-visibility {
+      position: absolute;
+      right: 0.5rem;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0.35rem;
+      border-radius: var(--radius-sm);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-toggle-visibility:hover {
+      color: var(--text-primary);
+      background: var(--bg-surface-hover);
+    }
+
+    .saved-secret-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.15rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: var(--accent-success-light);
+      color: var(--text-success);
+      border: 1px solid var(--accent-success-border);
+      margin-left: 0.5rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .field-help {
+      display: block;
+      margin-top: 0.35rem;
+      font-size: 0.79rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .btn-outline-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.62rem 1.15rem;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 600;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: var(--transition);
+      font-family: inherit;
+    }
+
+    .btn-outline-secondary:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--brand-primary-border);
+      color: var(--text-accent);
+    }
+
+    .btn-outline-secondary:focus-visible,
+    .btn-toggle-visibility:focus-visible,
+    .btn:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
+    .btn-outline-secondary:disabled,
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .test-result-box {
+      margin-top: 1rem;
+      padding: 1rem 1.15rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      background: var(--bg-secondary);
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .test-result-box.show {
+      display: block;
+    }
+
+    .test-result-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      margin-bottom: 0.45rem;
+    }
+    .test-result-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-two-col {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 680px) {
+      .form-two-col {
+        grid-template-columns: 1fr;
+      }
+      .action-bar {
+        justify-content: stretch;
+      }
+      .action-bar button {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="mobile-toggle" onclick="toggleSidebar()" id="mobileToggle" aria-label="เปิดเมนู">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+          <div class="brand-icon-wrapper">
+            <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>จัดการสต๊อกหอพัก</span>
+              <span class="brand-badge">PRO</span>
+            </div>
+            <div class="brand-subtitle">ระบบจัดการคลังสินค้า</div>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">เมนูหลัก</div>
+          <a href="/" class="nav-item" id="nav-dashboard">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>แดชบอร์ด</span>
+          </a>
+          <a href="/withdraw.html" class="nav-item" id="nav-withdraw">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="nav-item" id="nav-stock-in">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนสต๊อก</span>
+          </a>
+          <a href="/products.html" class="nav-item" id="nav-products">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+            <span>รายการสินค้า</span>
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">เครื่องมือ</div>
+          <a href="/barcode.html" class="nav-item" id="nav-barcode">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+          <a href="/technicians.html" class="nav-item" id="nav-technicians">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการช่าง</span>
+          </a>
+          <a href="/reports.html" class="nav-item" id="nav-reports">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>รายงาน</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <div class="page-header" style="display: flex; flex-direction: row; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; align-items: center; gap: 0.85rem;">
+          <div class="header-badge">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+              <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+              <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+            </svg>
+          </div>
+          <div>
+            <h1>ตั้งค่าการเชื่อมต่อฐานข้อมูล</h1>
+            <p>สลับการใช้งานระหว่างฐานข้อมูลออนไลน์ (Supabase) และฐานข้อมูลในเครื่อง (Local SQLite) — เฉพาะ Admin</p>
+          </div>
+        </div>
+        <button type="button" class="btn-outline-secondary" onclick="loadAllData()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          <span>รีเฟรชสถานะ</span>
+        </button>
+      </div>
+
+      <div class="db-settings-grid">
+        <!-- Current Status Card -->
+        <section class="status-overview-card" aria-label="สถานะการเชื่อมต่อปัจจุบัน">
+          <div class="status-header-row">
+            <div class="status-title-group">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+              <h2 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">สถานะการเชื่อมต่อปัจจุบัน</h2>
+            </div>
+            <span class="status-indicator-badge is-local" id="statusBadge">
+              <span class="dot" aria-hidden="true"></span>
+              <span id="statusBadgeText">กำลังตรวจสอบ...</span>
+            </span>
+          </div>
+
+          <div class="status-meta-grid">
+            <div class="status-meta-item">
+              <div class="status-meta-label">โหมดที่กำลังใช้งาน</div>
+              <div class="status-meta-value" id="metaMode">-</div>
+            </div>
+            <div class="status-meta-item">
+              <div class="status-meta-label">ปลายทางฐานข้อมูล (Host / File)</div>
+              <div class="status-meta-value" id="metaHost">-</div>
+            </div>
+            <div class="status-meta-item">
+              <div class="status-meta-label">พื้นที่เก็บรูปสินค้า (Storage)</div>
+              <div class="status-meta-value" id="metaStorage">-</div>
+            </div>
+            <div class="status-meta-item">
+              <div class="status-meta-label">ไฟล์ตั้งค่า</div>
+              <div class="status-meta-value" id="metaConfigPath" style="font-size: 0.8rem; font-weight: 500;">-</div>
+            </div>
+          </div>
+
+          <div id="envOverrideBanner" class="alert-banner alert-info" style="display: none; margin-top: 1rem; margin-bottom: 0;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <div id="envOverrideText"></div>
+          </div>
+        </section>
+
+        <!-- Configuration Form Card -->
+        <section class="card" style="padding: 1.5rem;">
+          <h2 style="margin: 0 0 1rem 0; font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">เลือกโหมดและตั้งค่าการเชื่อมต่อ</h2>
+
+          <form id="dbConfigForm" onsubmit="saveDbConfig(event)">
+            <div class="mode-selector-grid">
+              <label class="mode-option-card" id="cardModeOnline" for="modeOnline">
+                <input type="radio" name="dbMode" id="modeOnline" value="online" onchange="onModeChange()">
+                <div>
+                  <div class="mode-option-title">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="var(--text-success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+                    </svg>
+                    <span>Online (Supabase PostgreSQL + Storage)</span>
+                  </div>
+                  <div class="mode-option-desc">
+                    เชื่อมต่อฐานข้อมูลกลางบน Cloud ใช้งานร่วมกันหลายเครื่องแบบ Real-time พร้อมเก็บรูปสินค้ากลางและแคชในเครื่องอัตโนมัติ
+                  </div>
+                </div>
+              </label>
+
+              <label class="mode-option-card" id="cardModeLocal" for="modeLocal">
+                <input type="radio" name="dbMode" id="modeLocal" value="local" onchange="onModeChange()">
+                <div>
+                  <div class="mode-option-title">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="var(--text-warning)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                      <line x1="8" y1="21" x2="16" y2="21"></line>
+                      <line x1="12" y1="17" x2="12" y2="21"></line>
+                    </svg>
+                    <span>Local (SQLite ในเครื่อง — ออฟไลน์)</span>
+                  </div>
+                  <div class="mode-option-desc">
+                    เก็บข้อมูลทั้งหมดไว้ในไฟล์ SQLite บนเครื่องคอมพิวเตอร์นี้ ทำงานได้โดยไม่ต้องใช้อินเทอร์เน็ต
+                  </div>
+                  <div id="cloudLockBadge" class="cloud-lock-badge" style="display: none;">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    <span>โหมด Cloud Hosting — ล็อกเป็น Online เท่านั้น</span>
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Local Warning Banner -->
+            <div id="localWarningBanner" class="alert-banner alert-warning" style="display: none;">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+              <div>
+                <strong>คำเตือนเมื่อสลับเป็นโหมด Local (ออฟไลน์):</strong>
+                ข้อมูลสต็อก การเบิก-คืน และประวัติการทำงานในโหมด Local จะถูกบันทึกเฉพาะในเครื่องนี้เท่านั้น
+                และ<strong>จะไม่ซิงก์ (Auto-sync) กลับขึ้นฐานข้อมูลออนไลน์ (Supabase)</strong> โดยอัตโนมัติ
+                กรุณาตรวจสอบให้แน่ใจว่าเจ้าหน้าที่รับทราบก่อนสลับโหมด
+              </div>
+            </div>
+
+            <!-- Online Settings Fields -->
+            <div id="onlineFieldsPanel" class="online-fields-panel">
+              <div class="form-group">
+                <label class="form-label" for="databaseUrl">
+                  Supabase Pooler Connection String (Session Pooler IPv4, port 5432)
+                  <span id="savedDbUrlBadge" class="saved-secret-pill" style="display: none;"></span>
+                </label>
+                <div class="input-with-toggle">
+                  <input type="password" class="form-input" id="databaseUrl" autocomplete="off" placeholder="postgresql://postgres.vecnpycihwetjetmkaab:[PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres">
+                  <button type="button" class="btn-toggle-visibility" onclick="toggleInputVisibility('databaseUrl', this)" aria-label="แสดงหรือซ่อน Connection String" title="แสดง/ซ่อน">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                  </button>
+                </div>
+                <small class="field-help" id="databaseUrlHelp">
+                  คัดลอกจาก <strong>Supabase Dashboard &rarr; Connect &rarr; Session Pooler (IPv4, port 5432)</strong>
+                  (แนะนำ Session Pooler เพราะรองรับ IPv4 สำหรับเน็ตบ้าน/ออฟฟิศทั่วไป)
+                </small>
+              </div>
+
+              <div class="form-two-col">
+                <div class="form-group">
+                  <label class="form-label" for="supabaseUrl">Supabase Project URL</label>
+                  <input type="url" class="form-input" id="supabaseUrl" value="https://vecnpycihwetjetmkaab.supabase.co" placeholder="https://vecnpycihwetjetmkaab.supabase.co">
+                  <small class="field-help">URL ของโปรเจกต์ Supabase สำหรับเชื่อมต่อ Storage</small>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="storageBucket">Storage Bucket</label>
+                  <input type="text" class="form-input" id="storageBucket" value="product-images" placeholder="product-images">
+                  <small class="field-help">ชื่อ Bucket สำหรับเก็บรูปสินค้า</small>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="supabaseServiceKey">
+                  Supabase Secret Key (sb_secret_... / service_role)
+                  <span id="savedServiceKeyBadge" class="saved-secret-pill" style="display: none;"></span>
+                </label>
+                <div class="input-with-toggle">
+                  <input type="password" class="form-input" id="supabaseServiceKey" autocomplete="off" placeholder="sb_secret_... หรือ eyJhbGci...">
+                  <button type="button" class="btn-toggle-visibility" onclick="toggleInputVisibility('supabaseServiceKey', this)" aria-label="แสดงหรือซ่อน Secret Key" title="แสดง/ซ่อน">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                      <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                  </button>
+                </div>
+                <small class="field-help" id="serviceKeyHelp">
+                  ใช้เฉพาะฝั่ง Backend ในเครื่องสำหรับอัปโหลด/ลบรูปสินค้าขึ้น Supabase Storage (ไม่ส่งออกไปยังเบราว์เซอร์) — ปล่อยว่างไว้ได้หากบันทึกไว้แล้ว
+                </small>
+              </div>
+            </div>
+
+            <!-- Test Connection Result -->
+            <div id="testResultBox" class="test-result-box" role="status" aria-live="polite"></div>
+
+            <!-- Action Buttons -->
+            <div class="action-bar">
+              <button type="button" class="btn-outline-secondary" id="btnTestConn" onclick="testConnection()">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                  <path d="M1.42 9a16 16 0 0 1 21.16 0"></path>
+                  <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                  <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                </svg>
+                <span>ทดสอบการเชื่อมต่อ (Test Connection)</span>
+              </button>
+              <button type="submit" class="btn btn-primary" id="btnSaveConfig">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                  <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                <span>บันทึกและสลับใช้งานทันที</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Online Quota & Shared Image Savings Card -->
+        <section class="status-overview-card" aria-label="สถิติพื้นที่เก็บภาพและโควตาออนไลน์">
+          <div class="status-header-row" style="margin-bottom: 0.75rem; padding-bottom: 0.75rem;">
+            <div class="status-title-group">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <div>
+                <h2 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--text-primary);">โควตาพื้นที่เก็บภาพกลาง (Shared Image Deduplication)</h2>
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">ระบบลดขนาดภาพอัตโนมัติ (WebP) และแชร์ภาพร่วมกันข้ามโครงการโดยไม่บันทึกซ้ำ</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="storage-stats-grid">
+            <div class="storage-stat-box">
+              <div class="status-meta-label">ไฟล์ภาพที่ไม่ซ้ำ (Unique Files)</div>
+              <div class="storage-stat-val" id="statUniqueImages">-</div>
+              <div class="storage-stat-sub">ไฟล์ในคลังภาพกลาง</div>
+            </div>
+            <div class="storage-stat-box">
+              <div class="status-meta-label">สินค้าที่มีภาพทั้งหมด</div>
+              <div class="storage-stat-val" id="statTotalRefs">-</div>
+              <div class="storage-stat-sub">รวมทุกโครงการ</div>
+            </div>
+            <div class="storage-stat-box">
+              <div class="status-meta-label">การใช้ภาพซ้ำข้ามโครงการ</div>
+              <div class="storage-stat-val" style="color: var(--text-info);" id="statReuseCount">-</div>
+              <div class="storage-stat-sub">รายการที่ไม่ต้องอัปโหลดซ้ำ</div>
+            </div>
+            <div class="storage-stat-box">
+              <div class="status-meta-label">พื้นที่ใช้งานจริง / ประหยัดได้</div>
+              <div class="storage-stat-val" style="color: var(--text-success);" id="statStorageBytes">-</div>
+              <div class="storage-stat-sub" id="statSavedSub">กำลังคำนวณ...</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    const user = getUser();
+    if (!user || user.role !== 'admin') {
+      document.body.innerHTML = '<div style="padding: 4rem 2rem; text-align: center; color: var(--text-danger); background: var(--bg-app); min-height: 100vh;"><h1>403 Forbidden</h1><p style="color: var(--text-secondary); margin: 0.75rem 0 1.5rem;">คุณไม่มีสิทธิ์เข้าถึงหน้าตั้งค่าฐานข้อมูล (เฉพาะ Admin)</p><a href="/" class="btn btn-primary">กลับหน้าแรก</a></div>';
+      setTimeout(() => { window.location.href = '/'; }, 3000);
+    }
+
+    const SVG_CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--text-success)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+    const SVG_CROSS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--text-danger)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
+    const SVG_WARN = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="var(--text-warning)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>';
+
+    let currentConfig = null;
+
+    function toggleInputVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isPassword = input.type === 'password';
+      input.type = isPassword ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', String(isPassword));
+    }
+
+    function getSelectedMode() {
+      const checked = document.querySelector('input[name="dbMode"]:checked');
+      return checked ? checked.value : 'local';
+    }
+
+    function onModeChange() {
+      const mode = getSelectedMode();
+      const onlinePanel = document.getElementById('onlineFieldsPanel');
+      const localWarning = document.getElementById('localWarningBanner');
+      const btnTest = document.getElementById('btnTestConn');
+      const cardOnline = document.getElementById('cardModeOnline');
+      const cardLocal = document.getElementById('cardModeLocal');
+
+      cardOnline.classList.toggle('selected', mode === 'online');
+      cardLocal.classList.toggle('selected', mode === 'local');
+
+      onlinePanel.style.display = mode === 'online' ? 'block' : 'none';
+      localWarning.style.display = mode === 'local' ? 'flex' : 'none';
+      btnTest.style.display = mode === 'online' ? 'inline-flex' : 'none';
+    }
+
+    function renderStatusCard(status, config) {
+      const badge = document.getElementById('statusBadge');
+      const badgeText = document.getElementById('statusBadgeText');
+      badge.classList.remove('is-online', 'is-local', 'is-error');
+
+      if (status.mode === 'online') {
+        if (status.connected === false) {
+          badge.classList.add('is-error');
+          badgeText.textContent = 'Online Supabase (ไม่สามารถเชื่อมต่อได้)';
+        } else {
+          badge.classList.add('is-online');
+          badgeText.textContent = 'Online Supabase (เชื่อมต่อแล้ว)';
+        }
+        document.getElementById('metaMode').textContent = 'Online (Supabase PostgreSQL)';
+        document.getElementById('metaHost').textContent = status.host || (config && config.host) || '-';
+        document.getElementById('metaStorage').textContent = status.storageEnabled
+          ? `พร้อมใช้งาน (${(config && config.storageBucket) || 'product-images'})`
+          : 'ยังไม่ได้ตั้งค่า Secret Key';
+      } else {
+        badge.classList.add('is-local');
+        badgeText.textContent = 'Local SQLite (โหมดออฟไลน์)';
+        document.getElementById('metaMode').textContent = 'Local (SQLite ในเครื่อง)';
+        document.getElementById('metaHost').textContent = status.dbPath || 'database/stock.db';
+        document.getElementById('metaStorage').textContent = 'จัดเก็บในเครื่อง (uploads/products)';
+      }
+
+      document.getElementById('metaConfigPath').textContent = (config && config.configPath) || '-';
+
+      const envBanner = document.getElementById('envOverrideBanner');
+      const envText = document.getElementById('envOverrideText');
+      if (config && config.envOverride) {
+        const overriddenKeys = config.envOverrides
+          ? Object.keys(config.envOverrides).filter(k => config.envOverrides[k])
+          : [];
+        const keysLabel = overriddenKeys.length > 0 ? ` (${overriddenKeys.join(', ')})` : '';
+        envText.innerHTML = `<strong>หมายเหตุ Environment Variable:</strong> ขณะนี้มีค่าตั้งค่าจากไฟล์ <code>.env</code> หรือตัวแปรระบบ${escapeHtml(keysLabel)} ที่มีความสำคัญเหนือกว่าไฟล์ <code>db-config.json</code>`;
+        envBanner.style.display = 'flex';
+      } else {
+        envBanner.style.display = 'none';
+      }
+    }
+
+    function populateForm(config) {
+      currentConfig = config;
+      const mode = config.mode === 'online' ? 'online' : 'local';
+      document.getElementById(mode === 'online' ? 'modeOnline' : 'modeLocal').checked = true;
+
+      document.getElementById('databaseUrl').value = '';
+      document.getElementById('supabaseServiceKey').value = '';
+      document.getElementById('supabaseUrl').value = config.supabaseUrl || 'https://vecnpycihwetjetmkaab.supabase.co';
+      document.getElementById('storageBucket').value = config.storageBucket || 'product-images';
+
+      const dbUrlBadge = document.getElementById('savedDbUrlBadge');
+      if (config.hasDatabaseUrl) {
+        dbUrlBadge.textContent = `บันทึกไว้แล้ว: ${config.databaseUrlMasked || '****'}`;
+        dbUrlBadge.style.display = 'inline-flex';
+        document.getElementById('databaseUrl').placeholder = 'ปล่อยว่างไว้เพื่อใช้ Connection String เดิมที่บันทึกไว้';
+      } else {
+        dbUrlBadge.style.display = 'none';
+        document.getElementById('databaseUrl').placeholder = 'postgresql://postgres.vecnpycihwetjetmkaab:[PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres';
+      }
+
+      const keyBadge = document.getElementById('savedServiceKeyBadge');
+      if (config.hasSupabaseServiceKey) {
+        keyBadge.textContent = `บันทึกไว้แล้ว: ${config.supabaseServiceKeyMasked || '****'}`;
+        keyBadge.style.display = 'inline-flex';
+        document.getElementById('supabaseServiceKey').placeholder = 'ปล่อยว่างไว้เพื่อใช้ Secret Key เดิมที่บันทึกไว้';
+      } else {
+        keyBadge.style.display = 'none';
+        document.getElementById('supabaseServiceKey').placeholder = 'sb_secret_... หรือ service_role key';
+      }
+
+      onModeChange();
+    }
+
+    function formatBytes(bytes) {
+      const b = Number(bytes) || 0;
+      if (b < 1024) return `${b} B`;
+      if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+      if (b < 1024 * 1024 * 1024) return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+      return `${(b / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    }
+
+    function applyCloudHostLock(isCloudHosted) {
+      const modeLocal = document.getElementById('modeLocal');
+      const cardLocal = document.getElementById('cardModeLocal');
+      const lockBadge = document.getElementById('cloudLockBadge');
+      if (isCloudHosted) {
+        modeLocal.disabled = true;
+        cardLocal.classList.add('disabled');
+        lockBadge.style.display = 'inline-flex';
+        document.getElementById('modeOnline').checked = true;
+        onModeChange();
+      } else {
+        modeLocal.disabled = false;
+        cardLocal.classList.remove('disabled');
+        lockBadge.style.display = 'none';
+      }
+    }
+
+    async function loadStorageStats() {
+      try {
+        const res = await fetch('/api/system/storage-stats');
+        if (!res.ok) return;
+        const s = await res.json();
+        document.getElementById('statUniqueImages').textContent = formatNumber(s.uniqueImages || 0);
+        document.getElementById('statTotalRefs').textContent = formatNumber(s.totalProductImageRefs || 0);
+        document.getElementById('statReuseCount').textContent = formatNumber(s.sharedReuseCount || 0);
+        document.getElementById('statStorageBytes').textContent = formatBytes(s.totalUniqueBytes || 0);
+        document.getElementById('statSavedSub').textContent = `ประหยัดพื้นที่ได้ประมาณ ${formatBytes(s.estimatedSavedBytes || 0)}`;
+      } catch (_) {}
+    }
+
+    async function loadAllData() {
+      try {
+        const [statusRes, configRes] = await Promise.all([
+          fetch('/api/system/status'),
+          fetch('/api/system/db-config')
+        ]);
+        if (!statusRes.ok || !configRes.ok) {
+          showToast('ไม่สามารถโหลดข้อมูลการตั้งค่าฐานข้อมูลได้', 'error');
+          return;
+        }
+        const status = await statusRes.json();
+        const config = await configRes.json();
+        renderStatusCard(status, config);
+        populateForm(config);
+        applyCloudHostLock(Boolean(status.isCloudHosted || config.isCloudHosted));
+        loadStorageStats();
+        if (typeof window.refreshDbStatusPill === 'function') {
+          window.refreshDbStatusPill();
+        }
+      } catch (err) {
+        showToast('เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', 'error');
+      }
+    }
+
+    function buildPayload() {
+      const mode = getSelectedMode();
+      const payload = { mode };
+      if (mode === 'online') {
+        const dbUrl = document.getElementById('databaseUrl').value.trim();
+        const supabaseUrl = document.getElementById('supabaseUrl').value.trim();
+        const serviceKey = document.getElementById('supabaseServiceKey').value.trim();
+        const storageBucket = document.getElementById('storageBucket').value.trim();
+        if (dbUrl) payload.databaseUrl = dbUrl;
+        if (supabaseUrl) payload.supabaseUrl = supabaseUrl;
+        if (serviceKey) payload.supabaseServiceKey = serviceKey;
+        if (storageBucket) payload.storageBucket = storageBucket;
+      }
+      return payload;
+    }
+
+    function renderTestResult(data) {
+      const box = document.getElementById('testResultBox');
+      box.classList.add('show');
+
+      const dbRow = data.dbOk
+        ? `<div class="test-result-row">${SVG_CHECK}<div><strong style="color: var(--text-success);">PostgreSQL เชื่อมต่อสำเร็จ</strong> (${escapeHtml(data.host || 'Supabase')}${data.latencyMs != null ? ` — ${data.latencyMs} ms` : ''})</div></div>`
+        : `<div class="test-result-row">${SVG_CROSS}<div><strong style="color: var(--text-danger);">PostgreSQL เชื่อมต่อไม่สำเร็จ:</strong> ${escapeHtml(data.error || 'ไม่สามารถเชื่อมต่อได้')}</div></div>`;
+
+      let storageRow = '';
+      if (data.storageOk) {
+        storageRow = `<div class="test-result-row">${SVG_CHECK}<div><strong style="color: var(--text-success);">Supabase Storage พร้อมใช้งาน</strong></div></div>`;
+      } else if (data.storageError) {
+        storageRow = `<div class="test-result-row">${SVG_WARN}<div><strong style="color: var(--text-warning);">Supabase Storage:</strong> ${escapeHtml(data.storageError)}</div></div>`;
+      }
+
+      box.innerHTML = dbRow + storageRow;
+    }
+
+    async function testConnection() {
+      const btn = document.getElementById('btnTestConn');
+      const box = document.getElementById('testResultBox');
+      const payload = buildPayload();
+
+      if (!payload.databaseUrl && !(currentConfig && currentConfig.hasDatabaseUrl)) {
+        showToast('กรุณากรอก Supabase Pooler Connection String ก่อนทดสอบ', 'warning');
+        document.getElementById('databaseUrl').focus();
+        return;
+      }
+
+      btn.disabled = true;
+      box.classList.add('show');
+      box.innerHTML = '<div style="color: var(--text-secondary);">กำลังทดสอบการเชื่อมต่อกับ Supabase...</div>';
+
+      try {
+        const res = await fetch('/api/system/db-test', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        renderTestResult(data);
+        if (data.ok || data.dbOk) {
+          showToast('ทดสอบการเชื่อมต่อ Supabase สำเร็จ', 'success');
+        } else {
+          showToast(data.error || 'เชื่อมต่อ Supabase ไม่สำเร็จ', 'error');
+        }
+      } catch (err) {
+        renderTestResult({ dbOk: false, error: 'ไม่สามารถติดต่อเซิร์ฟเวอร์ในเครื่องได้' });
+        showToast('ไม่สามารถทดสอบการเชื่อมต่อได้', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function saveDbConfig(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSaveConfig');
+      const payload = buildPayload();
+
+      if (payload.mode === 'online' && !payload.databaseUrl && !(currentConfig && currentConfig.hasDatabaseUrl)) {
+        showToast('กรุณากรอก Supabase Pooler Connection String ก่อนบันทึกโหมด Online', 'warning');
+        document.getElementById('databaseUrl').focus();
+        return;
+      }
+
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/system/db-config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (res.ok && data.ok !== false) {
+          showToast(
+            payload.mode === 'online'
+              ? 'บันทึกและสลับเป็นโหมด Online (Supabase) เรียบร้อยแล้ว'
+              : 'บันทึกและสลับเป็นโหมด Local (SQLite ในเครื่อง) เรียบร้อยแล้ว',
+            'success'
+          );
+          if (data.status && data.config) {
+            renderStatusCard(data.status, data.config);
+            populateForm(data.config);
+          } else {
+            await loadAllData();
+          }
+          if (typeof window.refreshDbStatusPill === 'function') {
+            window.refreshDbStatusPill();
+          }
+        } else {
+          showToast(data.error || 'ไม่สามารถบันทึกการตั้งค่าฐานข้อมูลได้', 'error');
+          if (data.status && data.config) {
+            renderStatusCard(data.status, data.config);
+          }
+        }
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาดขณะบันทึกการตั้งค่า', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    if (user && user.role === 'admin') {
+      loadAllData();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+{
+  "name": "stock-management",
+  "version": "1.0.0",
+  "description": "ระบบจัดการคลังสินค้าด้วยบาร์โค้ด",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "import": "node scripts/import-data.js",
+    "electron:dev": "electron .",
+    "prepare:seed": "node scripts/prepare-seed.js",
+    "prepare:icon": "node scripts/generate-icon.js",
+    "build:win": "node scripts/prepare-seed.js && node scripts/generate-icon.js && electron-builder --win nsis"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "axios": "^1.20.0",
+    "bcryptjs": "^3.0.3",
+    "cheerio": "^1.2.0",
+    "compression": "^1.8.2",
+    "cors": "^2.8.5",
+    "dotenv": "^18.0.10",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.4.0",
+    "pg": "^8.23.1",
+    "sql.js": "^1.11.0",
+    "xml2js": "^0.6.2"
+  },
+  "build": {
+    "appId": "com.stockmanagement.app",
+    "productName": "Stock Management",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "server.js",
+      "database/**/*",
+      "!database/stock.db*",
+      "!database/db-config.json",
+      "services/**/*",
+      "public/**/*",
+      "!public/uploads/**",
+      "build/icon.png",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/seed",
+        "to": "seed"
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "Stock-Management-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Stock Management",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "sharp": "^0.35.6"
+  }
+}

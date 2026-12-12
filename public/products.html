@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="รายการสินค้าทั้งหมดในคลัง">
+  <title>รายการสินค้า — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    @media (min-width: 769px) {
+      .page-header-clearance { padding-right: 3.5rem; }
+    }
+    .product-qty-value, .qty-cell {
+      font-variant-numeric: tabular-nums;
+    }
+    .product-card-shared-badge {
+      position: absolute;
+      top: 0.5rem;
+      right: 0.5rem;
+      background: var(--bg-surface);
+      border-color: var(--accent-info-border);
+      color: var(--text-info);
+      box-shadow: var(--shadow-sm);
+    }
+  </style>
+</head>
+<body>
+  <button class="mobile-toggle" onclick="toggleSidebar()" id="mobileToggle" aria-label="เปิดเมนู"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+          <div class="brand-icon-wrapper">
+            <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>จัดการสต๊อกหอพัก</span>
+              <span class="brand-badge">PRO</span>
+            </div>
+            <div class="brand-subtitle">ระบบจัดการคลังสินค้า</div>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">เมนูหลัก</div>
+          <a href="/" class="nav-item" id="nav-dashboard">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>แดชบอร์ด</span>
+          </a>
+          <a href="/withdraw.html" class="nav-item" id="nav-withdraw">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="nav-item" id="nav-stock-in">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนสต๊อก</span>
+          </a>
+          <a href="/products.html" class="nav-item active" id="nav-products">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+            <span>รายการสินค้า</span>
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">เครื่องมือ</div>
+          <a href="/barcode.html" class="nav-item" id="nav-barcode">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+          <a href="/technicians.html" class="nav-item" id="nav-technicians">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการช่าง</span>
+          </a>
+          <a href="/reports.html" class="nav-item" id="nav-reports">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>รายงาน</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header">
+        <div class="page-header-clearance" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 0.85rem;">
+            <div class="header-badge">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m7.5 4.27 9 5.15"></path>
+                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+                <path d="m3.3 7 8.7 5 8.7-5"></path>
+                <path d="M12 22V12"></path>
+              </svg>
+            </div>
+            <div>
+              <h1>รายการสินค้า</h1>
+              <p>ดู ค้นหา และจัดการสินค้าทั้งหมดในคลังอย่างมีประสิทธิภาพ</p>
+            </div>
+          </div>
+          <div id="activeProjectHeaderBadge"></div>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="search-wrapper">
+          <span class="search-icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </span>
+          <input type="text" class="form-input" id="searchInput" 
+                 placeholder="ค้นหารหัส, บาร์โค้ด หรือชื่อสินค้า..." oninput="debounceSearch()">
+        </div>
+        <select class="form-select" id="activeFilter" onchange="currentPage = 1; loadProducts();">
+          <option value="1">ใช้งาน</option>
+          <option value="instock">มีสินค้า (พร้อมเบิก)</option>
+          <option value="lowstock">ใกล้หมด (ต่ำกว่าขั้นต่ำ)</option>
+          <option value="outstock">สินค้าหมด</option>
+          <option value="">ทั้งหมด</option>
+          <option value="0">ยกเลิก</option>
+        </select>
+        <div class="view-toggle" role="group" aria-label="รูปแบบการแสดงผล">
+          <button type="button" class="view-toggle-btn active" id="btnViewGrid" onclick="setProductsView('grid')" title="มุมมองการ์ด">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+            <span>การ์ด</span>
+          </button>
+          <button type="button" class="view-toggle-btn" id="btnViewTable" onclick="setProductsView('table')" title="มุมมองตาราง">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+            <span>ตาราง</span>
+          </button>
+        </div>
+        <button class="btn btn-ghost" onclick="exportProductsCsv()" title="ส่งออกรายการสินค้าทั้งหมดเป็นไฟล์ CSV (เปิดใน Excel ได้ทันที)">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>ส่งออก CSV</span>
+        </button>
+        <button class="btn btn-ghost" onclick="showCsvImportModal()" title="นำเข้ารายการสินค้าจากไฟล์ CSV / Excel">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>นำเข้า CSV</span>
+        </button>
+        <button class="btn btn-primary" onclick="showAddProductModal()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>เพิ่มสินค้า</span>
+        </button>
+      </div>
+
+      <!-- Category Tabs -->
+      <div class="category-tabs-container" id="categoryTabs">
+        <!-- Tabs injected by JS -->
+      </div>
+
+      <!-- Products Grid -->
+      <div id="productsContainer">
+        <div class="loading-overlay">
+          <div class="loading-spinner"></div>
+          <span>กำลังโหลด...</span>
+        </div>
+      </div>
+        <div id="paginationContainer" class="pagination" style="margin-top: 1rem;"></div>
+    </main>
+  </div>
+
+  <!-- Add/Edit Product Modal -->
+  <div class="modal-overlay hidden" id="productModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">เพิ่มสินค้า</h3>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="productForm" onsubmit="return handleProductSubmit(event)">
+          <input type="hidden" id="editProductId">
+          
+          <div class="image-upload-wrapper">
+            <div class="image-preview-container" id="imagePreviewContainer" onclick="document.getElementById('productImage').click()">
+              <div class="image-preview-placeholder" id="imagePreviewPlaceholder">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                  <polyline points="21 15 16 10 5 21"></polyline>
+                </svg>
+                เพิ่มรูปภาพ
+              </div>
+              <img src="" id="imagePreviewImg" class="image-preview-img" alt="Preview">
+            </div>
+            <input type="file" id="productImage" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="handleImagePreview(event)">
+            <input type="hidden" id="removeImageFlag" value="false">
+            <button type="button" class="btn btn-ghost text-danger" style="font-size: 0.8rem; display: none;" id="btnRemoveImage" onclick="removeImage()">ลบรูปภาพ</button>
+            <div id="sharedImageHint" class="hidden" style="font-size: 0.78rem; color: var(--text-info); background: var(--accent-info-light); border: 1px solid var(--accent-info-border); border-radius: var(--radius-sm); padding: 0.4rem 0.75rem; display: inline-flex; align-items: center; gap: 0.4rem; text-align: center;">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              <span>พบภาพจากคลังกลาง — จะแสดงร่วมกันอัตโนมัติ (ไม่กินพื้นที่เพิ่ม)</span>
+            </div>
+          </div>
+          
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label">รหัสสินค้า *</label>
+              <input type="text" class="form-input" id="productCode" required placeholder="เช่น A001" oninput="scheduleSharedImagePreview()">
+            </div>
+            <div class="form-group">
+              <label class="form-label">บาร์โค้ดจริงของสินค้า (Barcode)</label>
+              <input type="text" class="form-input" id="productBarcode" placeholder="สแกนหรือกรอกบาร์โค้ด (ถ้ามี)" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('productName').focus();}">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ชื่อสินค้า *</label>
+            <input type="text" class="form-input" id="productName" required placeholder="ชื่อสินค้า" oninput="scheduleSharedImagePreview()">
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label">จำนวน</label>
+              <input type="number" class="form-input" id="productQty" value="0" min="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">หน่วย</label>
+              <input type="text" class="form-input" id="productUnit" placeholder="เช่น ตัว, อัน, ถัง">
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label">หมวดหมู่ *</label>
+              <input type="text" class="form-input" id="productCategory" list="categoryDatalist" required placeholder="เลือกหรือพิมพ์หมวดหมู่ใหม่">
+              <datalist id="categoryDatalist">
+                <option value="ไฟฟ้า"></option>
+                <option value="ไอที"></option>
+                <option value="ติดตั้ง"></option>
+                <option value="ประปา"></option>
+                <option value="แอร์"></option>
+                <option value="อื่นๆ"></option>
+              </datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label">สต็อกขั้นต่ำ</label>
+              <input type="number" class="form-input" id="productMinStock" value="0" min="0">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModal()">ยกเลิก</button>
+        <button class="btn btn-primary" id="btnSaveProduct" onclick="document.getElementById('productForm').requestSubmit()">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stock In Modal -->
+  <div class="modal-overlay hidden" id="stockInModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.5rem;">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+          <span>รับสินค้าเข้า</span>
+        </h3>
+        <button class="modal-close" onclick="closeStockInModal()" aria-label="ปิด">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="stockInProductName" style="font-weight: 600; margin-bottom: 1rem;"></p>
+        <form id="stockInForm" onsubmit="return handleStockIn(event)">
+          <input type="hidden" id="stockInProductId">
+          <div class="form-group">
+            <label class="form-label">จำนวนที่รับเข้า *</label>
+            <input type="number" class="form-input" id="stockInQty" min="1" value="1" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">หมายเหตุ</label>
+            <input type="text" class="form-input" id="stockInNote" placeholder="เช่น PO #1234">
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeStockInModal()">ยกเลิก</button>
+        <button class="btn btn-success" onclick="document.getElementById('stockInForm').requestSubmit()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span>ยืนยันรับเข้า</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-overlay hidden" id="deleteModal">
+    <div class="modal" style="max-width: 440px;">
+      <div class="modal-header" style="border-bottom-color: var(--accent-danger-border);">
+        <h3 class="modal-title" style="color: var(--text-danger); display: flex; align-items: center; gap: 0.55rem;">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>ยืนยันการลบสินค้า</span>
+        </h3>
+        <button class="modal-close" onclick="closeDeleteModal()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-bottom: 0.85rem; color: var(--text-primary); font-size: 0.95rem;">คุณแน่ใจหรือไม่ว่าต้องการลบสินค้านี้ออกจากคลัง?</p>
+        <div style="background: var(--accent-danger-light); border: 1px solid var(--accent-danger-border); border-radius: var(--radius-sm); padding: 0.85rem 1rem; margin-bottom: 1rem;">
+          <div style="font-weight: 700; color: var(--text-danger); font-size: 1.05rem;" id="deleteProductName"></div>
+          <div style="font-size: 0.82rem; color: var(--text-secondary); margin-top: 4px;" id="deleteProductInfo"></div>
+        </div>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0; line-height: 1.45;">
+          ประวัติการเบิกในอดีตจะยังคงอยู่ แต่สินค้าจะถูกลบออกจากรายการคลัง และบันทึกลงใน Admin Audit Log
+        </p>
+      </div>
+      <div class="modal-footer">
+        <input type="hidden" id="deleteProductId">
+        <button class="btn btn-ghost" onclick="closeDeleteModal()">ยกเลิก</button>
+        <button class="btn btn-danger" id="btnConfirmDelete" onclick="executeDeleteProduct()">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+          <span>ยืนยันการลบสินค้า</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSV Import Modal -->
+  <div class="modal-overlay hidden" id="csvImportModal">
+    <div class="modal" style="max-width: 760px;">
+      <div class="modal-header">
+        <h3 class="modal-title" style="display: flex; align-items: center; gap: 0.55rem;">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="12" y1="18" x2="12" y2="12"></line>
+            <polyline points="9 15 12 12 15 15"></polyline>
+          </svg>
+          <span>นำเข้ารายการสินค้าจากไฟล์ CSV (Excel)</span>
+        </h3>
+        <button class="modal-close" onclick="closeCsvImportModal()">&times;</button>
+      </div>
+      <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+        <div id="csvProjectNotice" style="display: flex; align-items: center; gap: 0.5rem; background: var(--brand-primary-light); border: 1px solid var(--brand-primary-border); color: var(--text-accent); border-radius: var(--radius-sm); padding: 0.65rem 0.9rem; margin-bottom: 0.9rem; font-size: 0.86rem; font-weight: 600;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+          <span id="csvProjectNoticeText">กำลังนำเข้าสินค้าเข้าสู่โครงการ: -</span>
+        </div>
+        <!-- Template & Guide -->
+        <div style="background: var(--brand-primary-light); border: 1px solid var(--brand-primary-border); border-radius: var(--radius-sm); padding: 0.9rem 1rem; margin-bottom: 1rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem;">
+            <strong style="font-size: 0.92rem; color: var(--text-primary);">รูปแบบคอลัมน์ที่รองรับ (ภาษาไทยหรืออังกฤษก็ได้)</strong>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="downloadCsvTemplate()">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              <span>ดาวน์โหลดไฟล์ตัวอย่าง CSV</span>
+            </button>
+          </div>
+          <div style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.55;">
+            คอลัมน์บังคับ: <code>code</code> (รหัสสินค้า), <code>name</code> (ชื่อสินค้า)<br>
+            คอลัมน์เพิ่มเติม: <code>barcode</code> (บาร์โค้ดสินค้า), <code>quantity</code> (จำนวน), <code>unit</code> (หน่วย), <code>category</code> (หมวดหมู่), <code>min_stock</code> (สต็อกขั้นต่ำ), <code>is_active</code> (สถานะ 1/0)<br>
+            <span style="color: var(--text-muted);">* รองรับทั้งไฟล์ <strong>CSV UTF-8</strong> และ <strong>CSV (Comma delimited)</strong> จาก Excel ภาษาไทยโดยอัตโนมัติ</span>
+          </div>
+        </div>
+
+        <!-- Import Mode -->
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label" style="margin-bottom: 0.5rem;">เลือกรูปแบบการนำเข้า</label>
+          <div style="display: grid; gap: 0.55rem;">
+            <label style="display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.7rem 0.9rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-secondary);">
+              <input type="radio" name="csvImportMode" value="upsert" checked onchange="onCsvModeChange()" style="margin-top: 3px;">
+              <div>
+                <div style="font-weight: 600; font-size: 0.9rem;">เพิ่มสินค้าใหม่ + อัปเดตสินค้าเดิม (แนะนำ)</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">รหัสใหม่จะถูกเพิ่มเข้าคลัง รหัสที่มีอยู่แล้วจะอัปเดตชื่อ/จำนวน/หมวดหมู่ตามไฟล์ CSV (รูปสินค้าเดิมยังอยู่)</div>
+              </div>
+            </label>
+            <label style="display: flex; align-items: flex-start; gap: 0.65rem; padding: 0.7rem 0.9rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg-secondary);">
+              <input type="radio" name="csvImportMode" value="append" onchange="onCsvModeChange()" style="margin-top: 3px;">
+              <div>
+                <div style="font-weight: 600; font-size: 0.9rem;">เพิ่มเฉพาะสินค้าใหม่ (ข้ามรหัสซ้ำ)</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">เพิ่มเฉพาะรหัสสินค้าที่ยังไม่มีในระบบ ไม่แก้ไขรายการเดิม</div>
+              </div>
+            </label>
+            <label id="csvReplaceModeOption" style="display: none; align-items: flex-start; gap: 0.65rem; padding: 0.7rem 0.9rem; border: 1px solid var(--accent-danger-border); border-radius: var(--radius-sm); cursor: pointer; background: var(--accent-danger-light);">
+              <input type="radio" name="csvImportMode" value="replace" onchange="onCsvModeChange()" style="margin-top: 3px;">
+              <div>
+                <div style="font-weight: 600; font-size: 0.9rem; color: var(--text-danger);">แทนที่รายการสินค้าทั้งหมดด้วยไฟล์นี้ (Admin เท่านั้น)</div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">ลบสินค้าเดิมทั้งหมดออกจากคลังแล้วนำเข้ารายการใหม่จากไฟล์นี้ เหมาะสำหรับย้ายระบบไปใช้กับสินค้าชุดใหม่</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- File Dropzone -->
+        <div id="csvDropzone"
+             onclick="document.getElementById('csvFileInput').click()"
+             ondragover="event.preventDefault(); this.style.borderColor='var(--accent-primary)';"
+             ondragleave="this.style.borderColor='var(--border-color)';"
+             ondrop="handleCsvDrop(event)"
+             style="border: 2px dashed var(--border-color); border-radius: var(--radius-sm); padding: 1.5rem 1rem; text-align: center; cursor: pointer; transition: border-color 0.2s; background: var(--bg-secondary); margin-bottom: 1rem;">
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display: none;" onchange="handleCsvFileSelected(event)">
+          <div style="color: var(--text-muted); margin-bottom: 0.4rem;">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><polyline points="9 15 12 12 15 15"></polyline></svg>
+          </div>
+          <div id="csvFileLabel" style="font-weight: 600; color: var(--text-primary); font-size: 0.95rem;">คลิกเพื่อเลือกไฟล์ .csv หรือลากไฟล์มาวางที่นี่</div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">รองรับขนาดไฟล์สูงสุด 10 MB</div>
+        </div>
+
+        <!-- Preview Result Area -->
+        <div id="csvPreviewSection" style="display: none;">
+          <div id="csvSummaryBadges" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem;"></div>
+          <div id="csvErrorsBox" style="display: none; background: var(--accent-danger-light); border: 1px solid var(--accent-danger-border); border-radius: var(--radius-sm); padding: 0.7rem 0.9rem; margin-bottom: 0.85rem; font-size: 0.82rem; color: var(--text-danger); max-height: 120px; overflow-y: auto;"></div>
+
+          <div style="font-size: 0.82rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 0.4rem;">ตัวอย่างข้อมูลที่จะนำเข้า (แสดงสูงสุด 12 รายการแรก):</div>
+          <div style="overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); max-height: 240px; overflow-y: auto;">
+            <table class="data-table" style="width: 100%; font-size: 0.82rem;">
+              <thead>
+                <tr>
+                  <th>รหัสสินค้า</th>
+                  <th>บาร์โค้ด</th>
+                  <th>ชื่อสินค้า</th>
+                  <th style="text-align: right;">จำนวน</th>
+                  <th>หน่วย</th>
+                  <th>หมวดหมู่</th>
+                  <th style="text-align: right;">ขั้นต่ำ</th>
+                </tr>
+              </thead>
+              <tbody id="csvPreviewTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Extra safety confirm for Replace All mode -->
+          <div id="csvReplaceConfirmBox" style="display: none; margin-top: 0.85rem; padding: 0.75rem 0.9rem; background: var(--accent-danger-light); border: 1px solid var(--accent-danger-border); border-radius: var(--radius-sm);">
+            <label style="display: flex; align-items: center; gap: 0.55rem; cursor: pointer; font-size: 0.85rem; color: var(--text-danger); font-weight: 600;">
+              <input type="checkbox" id="csvReplaceConfirmCheck" onchange="updateCsvImportButtonState()">
+              <span id="csvReplaceConfirmText">ยืนยันการลบสินค้าเดิมทั้งหมดและแทนที่ด้วยข้อมูลในไฟล์ CSV นี้</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeCsvImportModal()">ยกเลิก</button>
+        <button class="btn btn-primary" id="btnExecuteCsvImport" onclick="executeCsvImport()" disabled>เริ่มนำเข้าสินค้า</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    let currentPage = 1;
+    let searchTimeout = null;
+    let productsView = localStorage.getItem('stock_products_view') || 'grid';
+    let lastProductsData = null;
+    let sharedPreviewTimeout = null;
+    let productHasOwnImage = false;
+    let sseDisconnect = null;
+
+    const SVG_BOX_LG = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>';
+    const SVG_BOX_SM = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"></path><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><path d="m3.3 7 8.7 5 8.7-5"></path><path d="M12 22V12"></path></svg>';
+    const SVG_STOCK_IN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>';
+    const SVG_EDIT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>';
+    const SVG_TRASH = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+
+    function updateViewToggleUI() {
+      const btnGrid = document.getElementById('btnViewGrid');
+      const btnTable = document.getElementById('btnViewTable');
+      if (btnGrid) btnGrid.classList.toggle('active', productsView === 'grid');
+      if (btnTable) btnTable.classList.toggle('active', productsView === 'table');
+    }
+
+    function setProductsView(view) {
+      productsView = view === 'table' ? 'table' : 'grid';
+      localStorage.setItem('stock_products_view', productsView);
+      updateViewToggleUI();
+      if (lastProductsData) {
+        renderProducts(lastProductsData);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const activeParam = urlParams.get('active');
+      const categoryParam = urlParams.get('category');
+
+      if (activeParam !== null) {
+        const filterEl = document.getElementById('activeFilter');
+        if (filterEl && Array.from(filterEl.options).some(o => o.value === activeParam)) {
+          filterEl.value = activeParam;
+        }
+      }
+      if (categoryParam) {
+        currentCategory = categoryParam;
+      }
+
+      if (typeof injectActiveProjectBadge === 'function') {
+        injectActiveProjectBadge('#activeProjectHeaderBadge');
+      }
+      updateViewToggleUI();
+      loadCategories();
+      loadProducts();
+
+      if (typeof window.connectRealtimeEvents === 'function') {
+        sseDisconnect = window.connectRealtimeEvents((ev) => {
+          if (!ev || !ev.type) return;
+          if (['stock_changed', 'product_changed', 'withdrawal_created', 'return_created'].includes(ev.type)) {
+            loadCategories();
+            loadProducts();
+          }
+        });
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (typeof sseDisconnect === 'function') sseDisconnect();
+    });
+
+    function debounceSearch() {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        currentPage = 1;
+        loadProducts();
+      }, 300);
+    }
+
+    let currentCategory = '';
+
+    async function loadCategories() {
+      try {
+        const res = await fetch('/api/products/categories');
+        const cats = await res.json();
+        
+        // Populate Tabs
+        const tabsContainer = document.getElementById('categoryTabs');
+        if (tabsContainer) {
+          let html = `<div class="category-tab ${currentCategory === '' ? 'active' : ''}" onclick="setCategory('')">ทั้งหมด</div>`;
+          cats.forEach(c => {
+            html += `<div class="category-tab ${currentCategory === c.category ? 'active' : ''}" onclick="setCategory('${escapeHtml(c.category).replace(/'/g, "\\'")}')">${escapeHtml(c.category)} (${c.count})</div>`;
+          });
+          tabsContainer.innerHTML = html;
+        }
+
+        // Sync dynamic categories into Add/Edit datalist
+        const datalist = document.getElementById('categoryDatalist');
+        if (datalist) {
+          const defaultCats = ['ไฟฟ้า', 'ไอที', 'ติดตั้ง', 'ประปา', 'แอร์', 'อื่นๆ'];
+          const merged = Array.from(new Set([...defaultCats, ...cats.map(c => c.category).filter(Boolean)]));
+          datalist.innerHTML = merged.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function setCategory(cat) {
+      currentCategory = cat;
+      currentPage = 1;
+      loadCategories(); // refresh active tab
+      loadProducts();
+    }
+
+    async function loadProducts() {
+      const search = document.getElementById('searchInput').value.trim();
+      const active = document.getElementById('activeFilter').value;
+
+      let url = `/api/products?page=${currentPage}&limit=30`;
+      if (search) url += `&search=${encodeURIComponent(search)}`;
+      if (currentCategory) url += `&category=${encodeURIComponent(currentCategory)}`;
+      if (active !== '') url += `&active=${active}`;
+
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        renderProducts(data);
+        renderPagination(data);
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderProducts(data) {
+      lastProductsData = data;
+      const container = document.getElementById('productsContainer');
+      if (!data.data || data.data.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1; min-height: 280px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-color);">
+            <div class="empty-state-icon">${SVG_BOX_LG}</div>
+            <div class="empty-state-title">ไม่พบสินค้า</div>
+            <div class="empty-state-desc">ลองเปลี่ยนเงื่อนไขค้นหา หรือเพิ่มสินค้าใหม่</div>
+          </div>
+        `;
+        return;
+      }
+
+      const currentUser = getUser();
+      const isAdmin = currentUser && currentUser.role === 'admin';
+
+      if (productsView === 'table') {
+        let html = `
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 56px;">รูป</th>
+                  <th style="width: 150px;">รหัส / บาร์โค้ด</th>
+                  <th>ชื่อสินค้า</th>
+                  <th style="width: 120px;">หมวดหมู่</th>
+                  <th style="width: 120px; text-align: right;">คงเหลือ</th>
+                  <th style="width: 90px;">สถานะ</th>
+                  <th style="width: ${isAdmin ? '210px' : '165px'}; text-align: right;">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+
+        data.data.forEach(p => {
+          const qtyClass = p.quantity <= 0 ? 'qty-low' : (p.quantity <= p.min_stock && p.min_stock > 0 ? 'text-warning' : 'qty-ok');
+          const safeNameJs = (p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const safeCodeJs = (p.code || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const safeUnitJs = (p.unit || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const thumbHtml = p.image_url
+            ? `<img loading="lazy" src="${escapeHtml(p.image_url)}" class="product-thumb" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-flex';"><span class="product-thumb" style="display:none;">${SVG_BOX_SM}</span>`
+            : `<span class="product-thumb">${SVG_BOX_SM}</span>`;
+          const sharedBadgeHtml = p.is_shared_image
+            ? `<span class="shared-image-pill" title="ใช้ภาพร่วมกันอัตโนมัติจากคลังกลาง">ภาพกลาง</span>`
+            : '';
+
+          html += `
+            <tr>
+              <td>${thumbHtml}</td>
+              <td>
+                <div class="code-cell">${escapeHtml(p.code)}</div>
+                ${p.barcode ? `<div class="text-muted" style="font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; margin-top: 2px;" title="บาร์โค้ดสินค้า">${escapeHtml(p.barcode)}</div>` : ''}
+              </td>
+              <td style="font-weight: 600; max-width: 340px;" title="${escapeHtml(p.name)}">
+                <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
+                  <span>${escapeHtml(p.name)}</span>
+                  ${sharedBadgeHtml}
+                </div>
+              </td>
+              <td><span class="badge badge-muted">${escapeHtml(p.category || 'อื่นๆ')}</span></td>
+              <td class="qty-cell ${qtyClass}" style="text-align: right;">${formatNumber(p.quantity)} <span class="text-muted" style="font-weight: 400; font-size: 0.78rem;">${escapeHtml(p.unit || '')}</span></td>
+              <td>${p.is_active ? '<span class="badge badge-success">ใช้งาน</span>' : '<span class="badge badge-muted">ยกเลิก</span>'}</td>
+              <td style="text-align: right;">
+                <div style="display: inline-flex; gap: 0.35rem; justify-content: flex-end;">
+                  <button class="btn btn-ghost btn-sm" onclick="showStockIn(${p.id}, '${safeNameJs}', '${safeUnitJs}')" title="รับสินค้าเข้า">
+                    ${SVG_STOCK_IN}<span>รับเข้า</span>
+                  </button>
+                  <button class="btn btn-ghost btn-sm" onclick="editProduct(${p.id})" title="แก้ไขสินค้า">
+                    ${SVG_EDIT}<span>แก้ไข</span>
+                  </button>
+                  ${isAdmin ? `<button class="btn btn-ghost btn-sm text-danger" onclick="confirmDeleteProduct(${p.id}, '${safeCodeJs}', '${safeNameJs}', ${p.quantity}, '${safeUnitJs}')" title="ลบสินค้า" aria-label="ลบสินค้า">${SVG_TRASH}</button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+
+        html += '</tbody></table></div>';
+        html += `<p class="text-muted" style="margin-top: 1rem; font-size: 0.8rem;">แสดง ${data.data.length} จาก ${formatNumber(data.total)} รายการ</p>`;
+        container.innerHTML = html;
+        return;
+      }
+
+      let html = '<div class="product-grid">';
+
+      data.data.forEach(p => {
+        const qtyClass = p.quantity <= 0 ? 'text-danger' : (p.quantity <= p.min_stock && p.min_stock > 0 ? 'text-warning' : 'text-accent');
+        const safeNameJs = (p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeCodeJs = (p.code || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeUnitJs = (p.unit || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const imgHtml = p.image_url 
+            ? `<img loading="lazy" src="${p.image_url}" class="product-card-image" alt="${escapeHtml(p.name)}" onerror="this.src=''; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+               <div class="product-card-image" style="display:none;">${SVG_BOX_LG}</div>`
+            : `<div class="product-card-image">${SVG_BOX_LG}</div>`;
+        const sharedBadgeCardHtml = p.is_shared_image
+          ? `<span class="shared-image-pill product-card-shared-badge" title="ใช้ภาพร่วมกันอัตโนมัติจากคลังกลาง">ภาพกลาง</span>`
+          : '';
+            
+        html += `
+          <div class="product-card">
+            <div style="position: relative;">
+              ${imgHtml}
+              ${sharedBadgeCardHtml}
+            </div>
+            <div class="product-card-body">
+              <div class="product-card-title" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+              <div class="product-card-code">${escapeHtml(p.code)}${p.barcode ? ` <span style="opacity: 0.75;">• ${escapeHtml(p.barcode)}</span>` : ''}</div>
+              
+              <div class="product-card-stats">
+                <div class="product-qty-block">
+                  <span class="product-qty-label">คงเหลือ</span>
+                  <span class="product-qty-value ${qtyClass}">${formatNumber(p.quantity)} <span style="font-size:0.8rem; font-weight:normal; color:var(--text-muted);">${escapeHtml(p.unit || '')}</span></span>
+                </div>
+                ${!p.is_active ? '<span class="badge badge-muted">ยกเลิก</span>' : ''}
+              </div>
+              
+              <div class="product-card-actions">
+                <button class="btn btn-ghost" onclick="showStockIn(${p.id}, '${safeNameJs}', '${safeUnitJs}')" title="รับสินค้าเข้า">
+                  ${SVG_STOCK_IN}<span>รับเข้า</span>
+                </button>
+                <button class="btn btn-ghost" onclick="editProduct(${p.id})" title="แก้ไขสินค้า">
+                  ${SVG_EDIT}<span>แก้ไข</span>
+                </button>
+                ${isAdmin ? `<button class="btn btn-delete-icon" onclick="confirmDeleteProduct(${p.id}, '${safeCodeJs}', '${safeNameJs}', ${p.quantity}, '${safeUnitJs}')" title="ลบสินค้า" aria-label="ลบสินค้า">${SVG_TRASH}</button>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      });
+
+      html += '</div>';
+      html += `<p class="text-muted" style="margin-top: 1rem; font-size: 0.8rem;">แสดง ${data.data.length} จาก ${formatNumber(data.total)} รายการ</p>`;
+      container.innerHTML = html;
+    }
+
+    function renderPagination(data) {
+      const container = document.getElementById('paginationContainer');
+      if (data.totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+      }
+
+      let html = '';
+      html += `<button class="pagination-btn" onclick="goToPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>&laquo;</button>`;
+      
+      const start = Math.max(1, currentPage - 2);
+      const end = Math.min(data.totalPages, currentPage + 2);
+      
+      if (start > 1) html += `<button class="pagination-btn" onclick="goToPage(1)">1</button>`;
+      if (start > 2) html += `<span class="pagination-info">...</span>`;
+      
+      for (let i = start; i <= end; i++) {
+        html += `<button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+      }
+      
+      if (end < data.totalPages - 1) html += `<span class="pagination-info">...</span>`;
+      if (end < data.totalPages) html += `<button class="pagination-btn" onclick="goToPage(${data.totalPages})">${data.totalPages}</button>`;
+      
+      html += `<button class="pagination-btn" onclick="goToPage(${currentPage + 1})" ${currentPage >= data.totalPages ? 'disabled' : ''}>&raquo;</button>`;
+      
+      container.innerHTML = html;
+    }
+
+    function goToPage(page) {
+      currentPage = page;
+      loadProducts();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function resetImagePreview() {
+      const previewImg = document.getElementById('imagePreviewImg');
+      const placeholder = document.getElementById('imagePreviewPlaceholder');
+      const btnRemove = document.getElementById('btnRemoveImage');
+      const fileInput = document.getElementById('productImage');
+      const sharedHint = document.getElementById('sharedImageHint');
+      
+      fileInput.value = '';
+      previewImg.src = '';
+      previewImg.style.display = 'none';
+      placeholder.style.display = 'flex';
+      btnRemove.style.display = 'none';
+      if (sharedHint) sharedHint.classList.add('hidden');
+      document.getElementById('removeImageFlag').value = 'false';
+    }
+
+    function handleImagePreview(e) {
+      const file = e.target.files[0];
+      if (file) {
+        const sharedHint = document.getElementById('sharedImageHint');
+        if (sharedHint) sharedHint.classList.add('hidden');
+        const reader = new FileReader();
+        reader.onload = function(event) {
+          const previewImg = document.getElementById('imagePreviewImg');
+          const placeholder = document.getElementById('imagePreviewPlaceholder');
+          
+          previewImg.src = event.target.result;
+          previewImg.style.display = 'block';
+          placeholder.style.display = 'none';
+          document.getElementById('btnRemoveImage').style.display = 'block';
+          document.getElementById('removeImageFlag').value = 'false';
+        };
+        reader.readAsDataURL(file);
+      }
+    }
+
+    function removeImage() {
+      productHasOwnImage = false;
+      resetImagePreview();
+      document.getElementById('removeImageFlag').value = 'true';
+    }
+
+    function scheduleSharedImagePreview() {
+      clearTimeout(sharedPreviewTimeout);
+      sharedPreviewTimeout = setTimeout(fetchSharedImagePreview, 350);
+    }
+
+    async function fetchSharedImagePreview() {
+      const fileInput = document.getElementById('productImage');
+      if (fileInput && fileInput.files && fileInput.files[0]) return;
+      if (productHasOwnImage) return;
+
+      const code = document.getElementById('productCode').value.trim();
+      const name = document.getElementById('productName').value.trim();
+      const previewImg = document.getElementById('imagePreviewImg');
+      const placeholder = document.getElementById('imagePreviewPlaceholder');
+      const sharedHint = document.getElementById('sharedImageHint');
+
+      if (!code && !name) {
+        previewImg.src = '';
+        previewImg.style.display = 'none';
+        placeholder.style.display = 'flex';
+        if (sharedHint) sharedHint.classList.add('hidden');
+        return;
+      }
+
+      try {
+        const qs = new URLSearchParams();
+        if (code) qs.set('code', code);
+        if (name) qs.set('name', name);
+        const res = await fetch(`/api/products/shared-image-preview?${qs.toString()}`);
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // Ensure user didn't pick a file while request was in flight
+        if (fileInput && fileInput.files && fileInput.files[0]) return;
+        if (productHasOwnImage) return;
+
+        if (data && data.found && data.image_url) {
+          previewImg.src = data.image_url;
+          previewImg.style.display = 'block';
+          placeholder.style.display = 'none';
+          document.getElementById('btnRemoveImage').style.display = 'none';
+          if (sharedHint) sharedHint.classList.remove('hidden');
+        } else {
+          previewImg.src = '';
+          previewImg.style.display = 'none';
+          placeholder.style.display = 'flex';
+          if (sharedHint) sharedHint.classList.add('hidden');
+        }
+      } catch (_) {}
+    }
+
+    function showAddProductModal() {
+      productHasOwnImage = false;
+      document.getElementById('modalTitle').textContent = 'เพิ่มสินค้าใหม่';
+      document.getElementById('editProductId').value = '';
+      document.getElementById('productCode').value = '';
+      document.getElementById('productCode').disabled = false;
+      document.getElementById('productBarcode').value = '';
+      document.getElementById('productName').value = '';
+      document.getElementById('productQty').value = 0;
+      document.getElementById('productUnit').value = '';
+      document.getElementById('productCategory').value = currentCategory || 'ไฟฟ้า';
+      document.getElementById('productMinStock').value = 0;
+      resetImagePreview();
+      document.getElementById('productModal').classList.remove('hidden');
+    }
+
+    async function editProduct(id) {
+      try {
+        const res = await fetch(`/api/products/${id}`);
+        const p = await res.json();
+        document.getElementById('modalTitle').textContent = 'แก้ไขสินค้า';
+        document.getElementById('editProductId').value = p.id;
+        document.getElementById('productCode').value = p.code;
+        document.getElementById('productCode').disabled = true;
+        document.getElementById('productBarcode').value = p.barcode || '';
+        document.getElementById('productName').value = p.name;
+        document.getElementById('productQty').value = p.quantity;
+        document.getElementById('productUnit').value = p.unit || '';
+        document.getElementById('productCategory').value = p.category || '';
+        document.getElementById('productMinStock').value = p.min_stock || 0;
+        
+        resetImagePreview();
+        productHasOwnImage = Boolean(p.image_url && !p.is_shared_image);
+        if (p.image_url) {
+          const previewImg = document.getElementById('imagePreviewImg');
+          const placeholder = document.getElementById('imagePreviewPlaceholder');
+          previewImg.src = p.image_url;
+          previewImg.style.display = 'block';
+          placeholder.style.display = 'none';
+          if (p.is_shared_image) {
+            document.getElementById('btnRemoveImage').style.display = 'none';
+            const sharedHint = document.getElementById('sharedImageHint');
+            if (sharedHint) sharedHint.classList.remove('hidden');
+          } else {
+            document.getElementById('btnRemoveImage').style.display = 'block';
+          }
+        } else {
+          fetchSharedImagePreview();
+        }
+        
+        document.getElementById('productModal').classList.remove('hidden');
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาด', 'error');
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('productModal').classList.add('hidden');
+    }
+
+    async function handleProductSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('editProductId').value;
+      const fileInput = document.getElementById('productImage');
+      const saveBtn = document.getElementById('btnSaveProduct');
+      const prevBtnText = saveBtn ? saveBtn.textContent : 'บันทึก';
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'กำลังบันทึก...';
+      }
+      
+      const formData = new FormData();
+      formData.append('code', document.getElementById('productCode').value.trim());
+      formData.append('barcode', document.getElementById('productBarcode').value.trim());
+      formData.append('name', document.getElementById('productName').value.trim());
+      formData.append('quantity', parseInt(document.getElementById('productQty').value) || 0);
+      formData.append('unit', document.getElementById('productUnit').value.trim());
+      formData.append('category', document.getElementById('productCategory').value.trim());
+      formData.append('min_stock', parseInt(document.getElementById('productMinStock').value) || 0);
+      
+      if (id) {
+          formData.append('remove_image', document.getElementById('removeImageFlag').value);
+      }
+      
+      if (fileInput.files[0]) {
+          let uploadFile = fileInput.files[0];
+          if (typeof window.compressImageBeforeUpload === 'function') {
+            uploadFile = await window.compressImageBeforeUpload(uploadFile);
+          }
+          formData.append('image', uploadFile);
+      }
+
+      try {
+        let res;
+        if (id) {
+          res = await fetch(`/api/products/${id}`, {
+            method: 'PUT',
+            body: formData
+          });
+        } else {
+          res = await fetch('/api/products', {
+            method: 'POST',
+            body: formData
+          });
+        }
+
+        if (!res.ok) {
+          const err = await res.json();
+          showToast(err.error || 'เกิดข้อผิดพลาด', 'error');
+          return;
+        }
+
+        showToast(id ? 'แก้ไขสินค้าสำเร็จ' : 'เพิ่มสินค้าสำเร็จ', 'success');
+        closeModal();
+        loadCategories(); // refresh counts
+        loadProducts();
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = prevBtnText;
+        }
+      }
+    }
+
+    function showStockIn(id, name, unit) {
+      document.getElementById('stockInProductId').value = id;
+      document.getElementById('stockInProductName').textContent = `${name} (${unit || '-'})`;
+      document.getElementById('stockInQty').value = 1;
+      document.getElementById('stockInNote').value = '';
+      document.getElementById('stockInModal').classList.remove('hidden');
+    }
+
+    function closeStockInModal() {
+      document.getElementById('stockInModal').classList.add('hidden');
+    }
+
+    async function handleStockIn(e) {
+      e.preventDefault();
+      const id = document.getElementById('stockInProductId').value;
+      const qty = parseInt(document.getElementById('stockInQty').value);
+      const note = document.getElementById('stockInNote').value.trim();
+
+      try {
+        const res = await fetch('/api/stock-in', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ product_id: parseInt(id), quantity: qty, note })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          showToast(err.error, 'error');
+          return;
+        }
+        const result = await res.json();
+        showToast(result.message, 'success');
+        closeStockInModal();
+        loadProducts();
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาด', 'error');
+      }
+    }
+
+    function confirmDeleteProduct(id, code, name, qty, unit) {
+      document.getElementById('deleteProductId').value = id;
+      document.getElementById('deleteProductName').textContent = `[${code}] ${name}`;
+      document.getElementById('deleteProductInfo').textContent = `จำนวนคงเหลือในระบบ: ${qty} ${unit || 'ชิ้น'}`;
+      document.getElementById('deleteModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('deleteModal').classList.add('hidden');
+    }
+
+    async function executeDeleteProduct() {
+      const id = document.getElementById('deleteProductId').value;
+      if (!id) return;
+
+      const btn = document.getElementById('btnConfirmDelete');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = 'กำลังลบข้อมูล...';
+
+      try {
+        const res = await fetch(`/api/products/${id}`, {
+          method: 'DELETE'
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          showToast(err.error || 'ลบสินค้าไม่สำเร็จ', 'error');
+          return;
+        }
+
+        const data = await res.json();
+        showToast(data.message || 'ลบสินค้าสำเร็จเรียบร้อย', 'success');
+        closeDeleteModal();
+        loadCategories();
+        loadProducts();
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    // ============================================
+    // CSV Export / Template / Import Functions
+    // ============================================
+    let selectedCsvFile = null;
+    let lastCsvPreview = null;
+
+    async function downloadCsvFromEndpoint(url, fallbackFilename) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) {
+          let errMsg = 'ดาวน์โหลดไฟล์ไม่สำเร็จ';
+          try {
+            const errJson = await res.json();
+            if (errJson.error) errMsg = errJson.error;
+          } catch (_) {}
+          showToast(errMsg, 'error');
+          return;
+        }
+        const blob = await res.blob();
+        const disposition = res.headers.get('Content-Disposition') || '';
+        const match = disposition.match(/filename="([^"]+)"/);
+        const filename = match ? match[1] : fallbackFilename;
+
+        const dlUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = dlUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(dlUrl);
+        showToast(`ดาวน์โหลด ${filename} เรียบร้อยแล้ว`, 'success');
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาดในการดาวน์โหลด: ' + err.message, 'error');
+      }
+    }
+
+    function exportProductsCsv() {
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      downloadCsvFromEndpoint('/api/products/export/csv', `products-${dateStamp}.csv`);
+    }
+
+    function downloadCsvTemplate() {
+      downloadCsvFromEndpoint('/api/products/template/csv', 'products-template.csv');
+    }
+
+    function getSelectedCsvMode() {
+      const checked = document.querySelector('input[name="csvImportMode"]:checked');
+      return checked ? checked.value : 'upsert';
+    }
+
+    function showCsvImportModal() {
+      const proj = typeof getActiveProject === 'function' ? getActiveProject() : null;
+      const noticeText = document.getElementById('csvProjectNoticeText');
+      if (noticeText) {
+        noticeText.textContent = proj
+          ? `กำลังนำเข้าสินค้าเข้าสู่โครงการ: ${proj.code ? `${proj.code} — ` : ''}${proj.name || ''}`
+          : 'กำลังนำเข้าสินค้าเข้าสู่โครงการปัจจุบัน';
+      }
+
+      selectedCsvFile = null;
+      lastCsvPreview = null;
+      document.getElementById('csvFileInput').value = '';
+      document.getElementById('csvFileLabel').textContent = 'คลิกเพื่อเลือกไฟล์ .csv หรือลากไฟล์มาวางที่นี่';
+      document.getElementById('csvPreviewSection').style.display = 'none';
+      document.getElementById('csvReplaceConfirmCheck').checked = false;
+
+      const upsertRadio = document.querySelector('input[name="csvImportMode"][value="upsert"]');
+      if (upsertRadio) upsertRadio.checked = true;
+
+      // Show Replace All option only for Admin
+      const user = getUser();
+      const replaceOpt = document.getElementById('csvReplaceModeOption');
+      if (replaceOpt) {
+        replaceOpt.style.display = (user && user.role === 'admin') ? 'flex' : 'none';
+      }
+
+      updateCsvImportButtonState();
+      document.getElementById('csvImportModal').classList.remove('hidden');
+    }
+
+    function closeCsvImportModal() {
+      document.getElementById('csvImportModal').classList.add('hidden');
+    }
+
+    function handleCsvDrop(e) {
+      e.preventDefault();
+      document.getElementById('csvDropzone').style.borderColor = 'var(--border-color)';
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) {
+        selectCsvFile(file);
+      }
+    }
+
+    function handleCsvFileSelected(e) {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        selectCsvFile(file);
+      }
+    }
+
+    function onCsvModeChange() {
+      document.getElementById('csvReplaceConfirmCheck').checked = false;
+      if (selectedCsvFile) {
+        previewCsvFile();
+      } else {
+        updateCsvImportButtonState();
+      }
+    }
+
+    function selectCsvFile(file) {
+      selectedCsvFile = file;
+      const sizeKb = (file.size / 1024).toFixed(1);
+      document.getElementById('csvFileLabel').textContent = `เลือกไฟล์แล้ว: ${file.name} (${sizeKb} KB)`;
+      previewCsvFile();
+    }
+
+    function updateCsvImportButtonState() {
+      const btn = document.getElementById('btnExecuteCsvImport');
+      const mode = getSelectedCsvMode();
+      const confirmBox = document.getElementById('csvReplaceConfirmBox');
+      const confirmCheck = document.getElementById('csvReplaceConfirmCheck');
+
+      if (!lastCsvPreview || !lastCsvPreview.validCount) {
+        btn.disabled = true;
+        btn.textContent = 'เริ่มนำเข้าสินค้า';
+        if (confirmBox) confirmBox.style.display = 'none';
+        return;
+      }
+
+      if (mode === 'replace') {
+        confirmBox.style.display = 'block';
+        document.getElementById('csvReplaceConfirmText').textContent =
+          `ยืนยันการลบสินค้าเดิมทั้งหมด (${formatNumber(lastCsvPreview.existingTotal)} รายการ) และแทนที่ด้วยสินค้าใหม่ ${formatNumber(lastCsvPreview.validCount)} รายการ`;
+        btn.disabled = !confirmCheck.checked;
+        btn.textContent = `ลบเดิมและนำเข้า ${formatNumber(lastCsvPreview.validCount)} รายการ`;
+      } else {
+        confirmBox.style.display = 'none';
+        const actionCount = lastCsvPreview.willInsert + lastCsvPreview.willUpdate;
+        btn.disabled = actionCount === 0;
+        btn.textContent = actionCount > 0
+          ? `นำเข้าสินค้า (${formatNumber(actionCount)} รายการ)`
+          : 'ไม่มีรายการใหม่ให้อัปเดต';
+      }
+    }
+
+    async function previewCsvFile() {
+      if (!selectedCsvFile) return;
+
+      const previewSection = document.getElementById('csvPreviewSection');
+      const badgesEl = document.getElementById('csvSummaryBadges');
+      const errorsBox = document.getElementById('csvErrorsBox');
+      const tbody = document.getElementById('csvPreviewTableBody');
+
+      lastCsvPreview = null;
+      updateCsvImportButtonState();
+
+      const formData = new FormData();
+      formData.append('file', selectedCsvFile);
+      formData.append('mode', getSelectedCsvMode());
+      formData.append('preview', 'true');
+
+      try {
+        const res = await fetch('/api/products/import/csv?preview=true', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          previewSection.style.display = 'block';
+          badgesEl.innerHTML = '';
+          tbody.innerHTML = '';
+          errorsBox.style.display = 'block';
+          errorsBox.innerHTML = `<strong>ไม่สามารถอ่านไฟล์ได้:</strong> ${escapeHtml(data.error || 'ไฟล์ไม่ถูกต้อง')}`;
+          if (data.errors && data.errors.length > 0) {
+            errorsBox.innerHTML += '<ul style="margin: 0.4rem 0 0 1.2rem;">' +
+              data.errors.map(err => `<li>${escapeHtml(err)}</li>`).join('') + '</ul>';
+          }
+          return;
+        }
+
+        lastCsvPreview = data;
+        previewSection.style.display = 'block';
+
+        let badges = `
+          <span class="badge badge-info">รหัสอักขระ: ${escapeHtml(data.encoding)}</span>
+          <span class="badge badge-success">+ เพิ่มใหม่ ${formatNumber(data.willInsert)} รายการ</span>
+        `;
+        if (data.willUpdate > 0) {
+          badges += `<span class="badge badge-warning">↻ อัปเดตเดิม ${formatNumber(data.willUpdate)} รายการ</span>`;
+        }
+        if (data.willSkip > 0) {
+          badges += `<span class="badge badge-muted">ข้ามรหัสซ้ำ ${formatNumber(data.willSkip)} รายการ</span>`;
+        }
+        if (data.willDelete > 0) {
+          badges += `<span class="badge badge-danger">ลบข้อมูลเดิม ${formatNumber(data.willDelete)} รายการ</span>`;
+        }
+        if (data.duplicateInFile > 0) {
+          badges += `<span class="badge badge-muted">รหัสซ้ำในไฟล์ ${data.duplicateInFile} แถว (ใช้แถวล่าสุด)</span>`;
+        }
+        badgesEl.innerHTML = badges;
+
+        if (data.errors && data.errors.length > 0) {
+          errorsBox.style.display = 'block';
+          errorsBox.innerHTML = `<strong>พบแถวที่ข้ามเนื่องจากข้อมูลไม่ครบ (${data.totalErrors} แถว):</strong>` +
+            '<ul style="margin: 0.35rem 0 0 1.2rem;">' +
+            data.errors.map(err => `<li>${escapeHtml(err)}</li>`).join('') +
+            '</ul>';
+        } else {
+          errorsBox.style.display = 'none';
+        }
+
+        tbody.innerHTML = (data.sample || []).map(item => `
+          <tr>
+            <td><code>${escapeHtml(item.code)}</code></td>
+            <td><code>${escapeHtml(item.barcode || '-')}</code></td>
+            <td>${escapeHtml(item.name)}</td>
+            <td style="text-align: right; font-weight: 600;">${formatNumber(item.quantity)}</td>
+            <td>${escapeHtml(item.unit || '-')}</td>
+            <td>${escapeHtml(item.category || 'อื่นๆ')}</td>
+            <td style="text-align: right;">${formatNumber(item.min_stock)}</td>
+          </tr>
+        `).join('');
+
+        updateCsvImportButtonState();
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาดขณะตรวจสอบไฟล์ CSV: ' + err.message, 'error');
+      }
+    }
+
+    async function executeCsvImport() {
+      if (!selectedCsvFile || !lastCsvPreview) return;
+
+      const btn = document.getElementById('btnExecuteCsvImport');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'กำลังนำเข้าข้อมูล...';
+
+      const formData = new FormData();
+      formData.append('file', selectedCsvFile);
+      formData.append('mode', getSelectedCsvMode());
+
+      try {
+        const res = await fetch('/api/products/import/csv', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showToast(data.error || 'นำเข้าสินค้าไม่สำเร็จ', 'error');
+          btn.disabled = false;
+          btn.textContent = prevText;
+          return;
+        }
+
+        showToast(data.message || 'นำเข้าสินค้าจาก CSV สำเร็จ', 'success', 6000);
+        closeCsvImportModal();
+        currentCategory = '';
+        currentPage = 1;
+        loadCategories();
+        loadProducts();
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    }
+  </script>
+</body>
+</html>

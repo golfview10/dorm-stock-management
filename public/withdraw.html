@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="เบิกสินค้า (POS)">
+  <title>จุดเบิกสินค้า (POS) — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    @media (min-width: 769px) {
+      .page-header-clearance { padding-right: 3.5rem; }
+    }
+    #cartCount, #cartTotalQty, .cart-qty-input {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="pos-body">
+  <button class="mobile-toggle" onclick="toggleSidebar()" id="mobileToggle" aria-label="เปิดเมนู"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+          <div class="brand-icon-wrapper">
+            <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>จัดการสต๊อกหอพัก</span>
+              <span class="brand-badge">PRO</span>
+            </div>
+            <div class="brand-subtitle">ระบบจัดการคลังสินค้า</div>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">เมนูหลัก</div>
+          <a href="/" class="nav-item" id="nav-dashboard">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>แดชบอร์ด</span>
+          </a>
+          <a href="/withdraw.html" class="nav-item active" id="nav-withdraw">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="nav-item" id="nav-stock-in">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนสต๊อก</span>
+          </a>
+          <a href="/products.html" class="nav-item" id="nav-products">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+            <span>รายการสินค้า</span>
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">เครื่องมือ</div>
+          <a href="/barcode.html" class="nav-item" id="nav-barcode">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+          <a href="/technicians.html" class="nav-item" id="nav-technicians">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการช่าง</span>
+          </a>
+          <a href="/reports.html" class="nav-item" id="nav-reports">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>รายงาน</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <main class="main-content">
+      <div class="page-header" style="margin-bottom: var(--space-md);">
+        <div class="page-header-clearance" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 0.85rem;">
+            <div class="header-badge">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <div>
+              <h1>จุดเบิกสินค้า (POS)</h1>
+              <p>สแกนบาร์โค้ดพนักงานและสินค้าเพื่อบันทึกรายการเบิกแบบเรียลไทม์</p>
+            </div>
+          </div>
+          <div id="activeProjectHeaderBadge"></div>
+        </div>
+      </div>
+
+      <!-- POS Layout -->
+      <div class="pos-layout">
+        
+        <!-- Main Panel: Scanner & Cart -->
+        <div class="pos-main">
+          
+          <!-- Scanner Input -->
+          <div class="card scanner-card mb-2">
+            <div class="scanner-input-wrapper">
+              <span class="scanner-input-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                  <line x1="7" y1="12" x2="17" y2="12"></line>
+                </svg>
+              </span>
+              <input type="text" class="scanner-input" id="scannerInput" 
+                     placeholder="สแกนบาร์โค้ดจริง / รหัสสินค้า หรือ บาร์โค้ดพนักงาน..." 
+                     autocomplete="off" autofocus>
+              <div class="scanner-pulse" title="พร้อมสแกน"></div>
+            </div>
+          </div>
+
+          <!-- Active Technician Banner -->
+          <div id="techBanner" class="active-tech-banner empty">
+            <div class="tech-avatar">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </div>
+            <div class="tech-info">
+              <div class="tech-name" id="techBannerName">กรุณาสแกนบาร์โค้ดพนักงาน</div>
+              <div class="tech-dept" id="techBannerDept">เพื่อระบุตัวผู้เบิกสินค้า</div>
+            </div>
+            <button class="btn btn-ghost btn-sm hidden" id="btnCancelTech" onclick="clearTechnician()" style="display: inline-flex; align-items: center; gap: 0.3rem;">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              <span>ยกเลิก</span>
+            </button>
+          </div>
+
+          <!-- Cart Table -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom: var(--space-sm);">
+              <h3 class="card-title">
+                <svg class="title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path>
+                  <path d="M3 6h18"></path>
+                  <path d="M16 10a4 4 0 0 1-8 0"></path>
+                </svg>
+                <span>ตะกร้าสินค้า (<span id="cartCount">0</span> รายการ)</span>
+              </h3>
+              <button class="btn btn-ghost btn-sm text-danger" onclick="clearCart()">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 6h18"></path>
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path>
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path>
+                </svg>
+                <span>ล้างทั้งหมด</span>
+              </button>
+            </div>
+            
+            <div class="cart-list" id="cartList">
+              <div class="empty-state" style="padding: 2.5rem 0; text-align: center;">
+                <div class="empty-state-icon" style="margin-bottom: 0.75rem; color: var(--text-muted); opacity: 0.4;">
+                  <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="8" cy="21" r="1"></circle>
+                    <circle cx="19" cy="21" r="1"></circle>
+                    <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path>
+                  </svg>
+                </div>
+                <div class="empty-state-title" style="color: var(--text-primary); font-weight: 600;">ตะกร้ายังว่างเปล่า</div>
+                <div class="empty-state-desc" style="color: var(--text-muted); font-size: 0.85rem;">สแกนบาร์โค้ดสินค้าเพื่อเพิ่มลงตะกร้า</div>
+              </div>
+            </div>
+
+            <!-- Total Summary -->
+            <div class="cart-summary">
+              <div class="cart-summary-total">
+                <span>รวมทั้งหมด</span>
+                <span class="text-accent"><span id="cartTotalQty">0</span> ชิ้น</span>
+              </div>
+            </div>
+            
+          </div>
+        </div>
+
+        <!-- Sidebar Panel: Actions -->
+        <div class="pos-sidebar">
+          <div class="card">
+            <div class="form-group">
+              <label class="form-label">หมายเหตุการเบิก (ถ้ามี)</label>
+              <textarea class="form-textarea" id="withdrawNote" placeholder="เช่น ใช้ซ่อมห้อง 201..."></textarea>
+            </div>
+            
+            <button class="btn btn-primary btn-lg" style="width: 100%; height: 56px; font-size: 1.15rem; margin-top: var(--space-md); gap: 0.5rem;" id="btnConfirm" onclick="confirmWithdraw()" disabled>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <span>ยืนยันการเบิก</span>
+            </button>
+            <p id="confirmHelp" class="text-center text-muted" style="font-size: 0.8rem; margin-top: var(--space-sm);">
+              กรุณาสแกนพนักงานและสินค้าก่อนกดยืนยัน
+            </p>
+          </div>
+        </div>
+        
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    // State
+    let activeTechnician = null;
+    let cart = []; // Array of { product, quantity }
+    let sseDisconnect = null;
+
+    // On Load
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof injectActiveProjectBadge === 'function') {
+        injectActiveProjectBadge('#activeProjectHeaderBadge');
+      }
+
+      const scannerInput = document.getElementById('scannerInput');
+      scannerInput.focus();
+      
+      // Auto focus scanner when clicking anywhere on body (except inputs)
+      document.body.addEventListener('click', (e) => {
+        if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'SELECT') {
+          scannerInput.focus();
+        }
+      });
+
+      if (typeof window.connectRealtimeEvents === 'function') {
+        sseDisconnect = window.connectRealtimeEvents((ev) => {
+          if (!ev || !ev.type) return;
+          if (['stock_changed', 'withdrawal_created', 'return_created', 'product_changed'].includes(ev.type)) {
+            refreshCartStockSilently();
+          }
+        });
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (typeof sseDisconnect === 'function') sseDisconnect();
+    });
+
+    async function refreshCartStockSilently() {
+      if (cart.length === 0) return;
+      try {
+        let changed = false;
+        let lowStockNotice = false;
+        await Promise.all(cart.map(async (item) => {
+          try {
+            const res = await fetch(`/api/products/${item.product.id}`);
+            if (!res.ok) return;
+            const latest = await res.json();
+            if (latest && typeof latest.quantity === 'number' && latest.quantity !== item.product.quantity) {
+              item.product.quantity = latest.quantity;
+              changed = true;
+              if (item.quantity > latest.quantity) {
+                lowStockNotice = true;
+              }
+            }
+          } catch (_) {}
+        }));
+        if (changed) {
+          renderCart();
+          if (lowStockNotice) {
+            showToast('มีการอัปเดตสต็อกสินค้าในตะกร้าจากเครื่องอื่น — กรุณาตรวจสอบจำนวนคงเหลือ', 'warning', 4500);
+          }
+        }
+      } catch (_) {}
+    }
+
+    // Scanner Input Handler
+    document.getElementById('scannerInput').addEventListener('keydown', async (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const code = e.target.value.trim();
+        if (!code) return;
+        
+        e.target.value = ''; // clear immediately for next scan
+        await handleScan(code);
+      }
+    });
+
+    async function handleScan(code) {
+      try {
+        const res = await fetch(`/api/scan/${encodeURIComponent(code)}`);
+        
+        if (!res.ok) {
+          playBeep('error');
+          showToast(`ไม่พบข้อมูลรหัส: ${code}`, 'error');
+          return;
+        }
+
+        const data = await res.json();
+
+        if (data.type === 'technician') {
+          setTechnician(data.data);
+          playBeep('success');
+          showToast(`สแกนช่าง: ${data.data.name}`, 'info', 2000);
+        } else if (data.type === 'product') {
+          addToCart(data.data);
+          playBeep('success');
+        }
+      } catch (err) {
+        playBeep('error');
+        showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
+      }
+    }
+
+    // Technician Actions
+    function setTechnician(tech) {
+      activeTechnician = tech;
+      const banner = document.getElementById('techBanner');
+      banner.classList.remove('empty');
+      document.getElementById('techBannerName').textContent = tech.name;
+      document.getElementById('techBannerDept').textContent = `รหัส: ${tech.emp_code || '-'} | แผนก: ${tech.department || '-'}`;
+      document.getElementById('btnCancelTech').classList.remove('hidden');
+      updateConfirmButton();
+    }
+
+    function clearTechnician() {
+      activeTechnician = null;
+      const banner = document.getElementById('techBanner');
+      banner.classList.add('empty');
+      document.getElementById('techBannerName').textContent = 'กรุณาสแกนบาร์โค้ดพนักงาน';
+      document.getElementById('techBannerDept').textContent = 'เพื่อระบุตัวผู้เบิกสินค้า';
+      document.getElementById('btnCancelTech').classList.add('hidden');
+      updateConfirmButton();
+      document.getElementById('scannerInput').focus();
+    }
+
+    // Cart Actions
+    function addToCart(product) {
+      if (product.quantity <= 0) {
+        playBeep('error');
+        showToast(`สินค้าหมด: ${product.name}`, 'error');
+        return;
+      }
+
+      const existingItem = cart.find(item => item.product.id === product.id);
+      
+      if (existingItem) {
+        if (existingItem.quantity >= product.quantity) {
+          playBeep('error');
+          showToast(`สต็อกไม่พอ (เหลือ ${product.quantity})`, 'warning');
+          return;
+        }
+        existingItem.quantity += 1;
+      } else {
+        cart.push({ product, quantity: 1 });
+      }
+      
+      renderCart();
+    }
+
+    function updateCartItemQty(productId, delta) {
+      const item = cart.find(i => i.product.id === productId);
+      if (!item) return;
+
+      const newQty = item.quantity + delta;
+      
+      if (newQty <= 0) {
+        cart = cart.filter(i => i.product.id !== productId);
+      } else if (newQty > item.product.quantity) {
+        playBeep('error');
+        showToast(`สต็อกไม่พอ (เหลือ ${item.product.quantity})`, 'warning');
+        return;
+      } else {
+        item.quantity = newQty;
+      }
+      
+      renderCart();
+    }
+
+    function clearCart() {
+      if (cart.length === 0) return;
+      if (confirm('ยืนยันการล้างตะกร้าทั้งหมด?')) {
+        cart = [];
+        renderCart();
+        document.getElementById('scannerInput').focus();
+      }
+    }
+
+    function renderCart() {
+      const container = document.getElementById('cartList');
+      const countEl = document.getElementById('cartCount');
+      const totalEl = document.getElementById('cartTotalQty');
+      
+      countEl.textContent = cart.length;
+      
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="padding: 2.5rem 0; text-align: center;">
+            <div class="empty-state-icon" style="margin-bottom: 0.75rem; color: var(--text-muted); opacity: 0.4;">
+              <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1"></circle><circle cx="19" cy="21" r="1"></circle><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"></path></svg>
+            </div>
+            <div class="empty-state-title" style="color: var(--text-primary); font-weight: 600;">ตะกร้ายังว่างเปล่า</div>
+            <div class="empty-state-desc" style="color: var(--text-muted); font-size: 0.85rem;">สแกนบาร์โค้ดสินค้าเพื่อเพิ่มลงตะกร้า</div>
+          </div>
+        `;
+        totalEl.textContent = '0';
+        updateConfirmButton();
+        return;
+      }
+
+      let html = '';
+      let totalQty = 0;
+
+      cart.forEach(item => {
+        totalQty += item.quantity;
+        html += `
+          <div class="cart-item">
+            <div class="cart-item-info">
+              <div class="cart-item-code">${escapeHtml(item.product.code)}${item.product.barcode ? ` • ${escapeHtml(item.product.barcode)}` : ''}</div>
+              <div class="cart-item-name">${escapeHtml(item.product.name)}</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">คงเหลือ: ${formatNumber(item.product.quantity)} ${escapeHtml(item.product.unit || '')}</div>
+            </div>
+            <div class="cart-item-actions">
+              <button class="qty-btn" onclick="updateCartItemQty(${item.product.id}, -1)">-</button>
+              <input type="text" class="cart-qty-input" value="${item.quantity}" readonly>
+              <button class="qty-btn" onclick="updateCartItemQty(${item.product.id}, 1)">+</button>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+      totalEl.textContent = totalQty;
+      
+      // Auto scroll to bottom of cart
+      container.scrollTop = container.scrollHeight;
+      updateConfirmButton();
+    }
+
+    function updateConfirmButton() {
+      const btn = document.getElementById('btnConfirm');
+      const help = document.getElementById('confirmHelp');
+      
+      if (!activeTechnician) {
+        btn.disabled = true;
+        help.textContent = 'กรุณาสแกนบาร์โค้ดพนักงานก่อน';
+        help.className = 'text-center text-danger mt-1';
+      } else if (cart.length === 0) {
+        btn.disabled = true;
+        help.textContent = 'กรุณาสแกนสินค้าลงตะกร้า';
+        help.className = 'text-center text-warning mt-1';
+      } else {
+        btn.disabled = false;
+        help.textContent = 'พร้อมยืนยันการเบิก';
+        help.className = 'text-center text-success mt-1';
+      }
+    }
+
+    async function confirmWithdraw() {
+      if (!activeTechnician || cart.length === 0) return;
+
+      const btn = document.getElementById('btnConfirm');
+      btn.disabled = true;
+      btn.textContent = 'กำลังประมวลผล...';
+
+      const items = cart.map(i => ({
+        product_id: i.product.id,
+        quantity: i.quantity
+      }));
+      const note = document.getElementById('withdrawNote').value.trim();
+
+      try {
+        const res = await fetch('/api/withdraw/batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            technician_id: activeTechnician.id,
+            items,
+            note
+          })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || 'เกิดข้อผิดพลาดในการเบิก');
+        }
+
+        playBeep('success');
+        showToast('เบิกสินค้าสำเร็จ!', 'success');
+        
+        // Reset everything
+        cart = [];
+        document.getElementById('withdrawNote').value = '';
+        clearTechnician(); // Also resets cart UI and focuses scanner
+        renderCart();
+
+      } catch (err) {
+        playBeep('error');
+        showToast(err.message, 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span>ยืนยันการเบิก</span>';
+      }
+    }
+  </script>
+</body>
+</html>

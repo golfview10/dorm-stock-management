@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="แดชบอร์ดภาพรวมคลังสินค้า">
+  <title>แดชบอร์ด — จัดการสต๊อกหอพัก</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    /* Dashboard Command-Center Hero */
+    .dash-hero {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.16) 0%, rgba(16, 185, 129, 0.08) 100%);
+      border: 1px solid var(--brand-primary-border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    @media (min-width: 769px) {
+      .dash-hero {
+        padding-right: 4.5rem;
+      }
+    }
+    [data-theme="light"] .dash-hero {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.08) 0%, rgba(16, 185, 129, 0.06) 100%);
+    }
+    .dash-hero-title {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+      margin-bottom: 0.25rem;
+    }
+    .dash-hero-sub {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+    .dash-hero-actions {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    /* Bento Grid Layout */
+    .dash-bento {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .dash-bento {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Stock Health Stacked Bar */
+    .health-bar-track {
+      width: 100%;
+      height: 14px;
+      border-radius: 9999px;
+      background: var(--bg-secondary);
+      overflow: hidden;
+      display: flex;
+      margin: 0.85rem 0 1.15rem;
+      border: 1px solid var(--border-subtle);
+    }
+    .health-seg-ok { background: var(--accent-success); height: 100%; transition: width 0.5s ease; }
+    .health-seg-low { background: var(--accent-warning); height: 100%; transition: width 0.5s ease; }
+    .health-seg-out { background: var(--accent-danger); height: 100%; transition: width 0.5s ease; }
+
+    .health-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+    @media (max-width: 640px) {
+      .health-metrics { grid-template-columns: 1fr; }
+    }
+    .health-metric-box {
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      text-decoration: none;
+      display: block;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .health-metric-box:hover {
+      border-color: var(--border-focus);
+      background: var(--bg-surface-hover);
+    }
+    .health-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 0.4rem;
+    }
+    .health-metric-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+    }
+    .health-metric-val {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .health-metric-pct {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-left: 0.35rem;
+      font-weight: 500;
+    }
+
+    /* Category Horizontal Bars */
+    .cat-bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .cat-bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .cat-bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+    }
+    .cat-bar-name {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .cat-bar-count {
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.8rem;
+    }
+    .cat-bar-bg {
+      height: 8px;
+      border-radius: 9999px;
+      background: var(--bg-secondary);
+      overflow: hidden;
+    }
+    .cat-bar-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, var(--brand-primary), var(--accent-info));
+      transition: width 0.5s ease;
+    }
+
+    /* Today's Pulse Mini Grid */
+    .today-pulse-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .pulse-box {
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-color);
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      transition: border-color 0.15s ease;
+    }
+    .pulse-box:hover {
+      border-color: var(--border-focus);
+    }
+    .pulse-box-label {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .pulse-box-num {
+      font-size: 1.7rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+    .pulse-box-sub {
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    /* Low Stock Alert List */
+    .alert-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .alert-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 0.8rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+    }
+    .alert-item-name {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .alert-item-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Recent Feed List */
+    .recent-feed {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 0.75rem;
+    }
+    .feed-card {
+      padding: 0.85rem 1rem;
+      border-radius: var(--radius-md);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+    .feed-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .feed-card-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .feed-card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <button class="mobile-toggle" onclick="toggleSidebar()" id="mobileToggle" aria-label="เปิดเมนู"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+          <div class="brand-icon-wrapper">
+            <svg class="brand-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>จัดการสต๊อกหอพัก</span>
+              <span class="brand-badge">PRO</span>
+            </div>
+            <div class="brand-subtitle">ระบบจัดการคลังสินค้า</div>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">เมนูหลัก</div>
+          <a href="/" class="nav-item active" id="nav-dashboard">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>แดชบอร์ด</span>
+          </a>
+          <a href="/withdraw.html" class="nav-item" id="nav-withdraw">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="nav-item" id="nav-stock-in">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนสต๊อก</span>
+          </a>
+          <a href="/products.html" class="nav-item" id="nav-products">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+            <span>รายการสินค้า</span>
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">เครื่องมือ</div>
+          <a href="/barcode.html" class="nav-item" id="nav-barcode">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+          <a href="/technicians.html" class="nav-item" id="nav-technicians">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการช่าง</span>
+          </a>
+          <a href="/reports.html" class="nav-item" id="nav-reports">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>รายงาน</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Hero Welcome & Quick Actions Banner -->
+      <section class="dash-hero">
+        <div>
+          <div class="dash-hero-title" style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+            <span id="heroGreeting">ภาพรวมคลังสินค้า</span>
+            <span id="heroProjectBadge"></span>
+          </div>
+          <div class="dash-hero-sub">
+            <span id="heroDate">-</span>
+            <span>•</span>
+            <span>สินค้าทั้งหมดในคลัง <strong style="color: var(--text-primary);" id="heroTotalProducts">-</strong> รายการ</span>
+          </div>
+        </div>
+        <div class="dash-hero-actions">
+          <a href="/withdraw.html" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="btn btn-success">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนของ</span>
+          </a>
+          <a href="/products.html" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+            </svg>
+            <span>คลังสินค้า</span>
+          </a>
+          <a href="/barcode.html" class="btn btn-ghost">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 5v14"></path><path d="M8 5v14"></path><path d="M12 5v14"></path><path d="M17 5v14"></path><path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Asymmetric Bento Grid -->
+      <div class="dash-bento">
+        <!-- Left Column: Stock Health + Category Distribution -->
+        <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+          <!-- Stock Health Card -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom: 0.75rem;">
+              <h3 class="card-title">
+                <svg class="title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                </svg>
+                <span>สถานะสุขภาพสต๊อก (Stock Health)</span>
+              </h3>
+              <a href="/products.html" class="btn btn-ghost btn-sm">จัดการสินค้า →</a>
+            </div>
+            <div class="health-bar-track" aria-label="สัดส่วนสถานะสินค้า">
+              <div class="health-seg-ok" id="barInStock" style="width: 0%;"></div>
+              <div class="health-seg-low" id="barLowStock" style="width: 0%;"></div>
+              <div class="health-seg-out" id="barOutStock" style="width: 0%;"></div>
+            </div>
+            <div class="health-metrics">
+              <a href="/products.html?active=instock" class="health-metric-box">
+                <div class="health-metric-label"><span class="health-dot" style="background: var(--accent-success);"></span>พร้อมเบิกใช้งาน</div>
+                <div class="health-metric-val"><span id="statInStock">-</span><span class="health-metric-pct" id="pctInStock"></span></div>
+              </a>
+              <a href="/products.html?active=lowstock" class="health-metric-box">
+                <div class="health-metric-label"><span class="health-dot" style="background: var(--accent-warning);"></span>ใกล้หมด (ต่ำกว่าขั้นต่ำ)</div>
+                <div class="health-metric-val text-warning"><span id="statLowStock">-</span><span class="health-metric-pct" id="pctLowStock"></span></div>
+              </a>
+              <a href="/products.html?active=outstock" class="health-metric-box">
+                <div class="health-metric-label"><span class="health-dot" style="background: var(--accent-danger);"></span>สินค้าหมดสต๊อก</div>
+                <div class="health-metric-val text-danger"><span id="statOutOfStock">-</span><span class="health-metric-pct" id="pctOutStock"></span></div>
+              </a>
+            </div>
+          </div>
+
+          <!-- Category Breakdown Card -->
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">
+                <svg class="title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                  <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                  <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                </svg>
+                <span>สัดส่วนสินค้าแยกตามหมวดหมู่</span>
+              </h3>
+              <span class="text-muted" style="font-size: 0.78rem;" id="catTotalLabel">-</span>
+            </div>
+            <div class="cat-bar-list" id="categoryBars">
+              <div class="loading-overlay" style="padding: 1.5rem;"><div class="loading-spinner"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Today's Pulse + Low-Stock Alert Panel -->
+        <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+          <div class="card">
+            <div class="card-header" style="margin-bottom: 0.9rem;">
+              <h3 class="card-title">
+                <svg class="title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+                <span>ความเคลื่อนไหววันนี้</span>
+              </h3>
+            </div>
+            <div class="today-pulse-grid" style="margin-bottom: 0;">
+              <a href="/reports.html" class="pulse-box">
+                <span class="pulse-box-label">เบิกออกวันนี้</span>
+                <span class="pulse-box-num text-accent" id="statTodayWithdraw">-</span>
+                <span class="pulse-box-sub" id="statTodayWithdrawQty">0 ชิ้น</span>
+              </a>
+              <a href="/reports.html" class="pulse-box">
+                <span class="pulse-box-label">รับเข้า / คืนวันนี้</span>
+                <span class="pulse-box-num text-success" id="statTodayStockIn">-</span>
+                <span class="pulse-box-sub" id="statTodayStockInQty">0 ชิ้น</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Low Stock Alert List -->
+          <div class="card">
+            <div class="card-header" style="margin-bottom: 0.9rem;">
+              <h3 class="card-title">
+                <svg class="title-svg" style="color: var(--text-warning);" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                <span>สินค้าใกล้หมดที่ต้องเติม</span>
+              </h3>
+              <a href="/stock-in.html" class="btn btn-ghost btn-sm">รับเข้า →</a>
+            </div>
+            <div class="alert-list" id="lowStockList">
+              <div class="loading-overlay" style="padding: 1.25rem;"><div class="loading-spinner"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Withdrawals Compact Feed -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">
+            <svg class="title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+            </svg>
+            <span>รายการเบิกล่าสุด</span>
+          </h3>
+          <a href="/reports.html" class="btn btn-ghost btn-sm">ดูรายงานและ Log ทั้งหมด →</a>
+        </div>
+        <div id="recentFeed">
+          <div class="loading-overlay">
+            <div class="loading-spinner"></div>
+            <span>กำลังโหลด...</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    let sseDisconnect = null;
+
+    function parseUtcDate(str) {
+      if (!str) return null;
+      const s = String(str).trim();
+      const iso = s.includes('T') ? s : s.replace(' ', 'T') + (s.endsWith('Z') ? '' : 'Z');
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+
+    function initHeroHeader() {
+      const user = getUser();
+      if (user) {
+        const displayName = user.name || user.username;
+        document.getElementById('heroGreeting').textContent = `สวัสดี, ${displayName}`;
+      }
+      if (typeof injectActiveProjectBadge === 'function') {
+        injectActiveProjectBadge('#heroProjectBadge');
+      }
+      const now = new Date();
+      document.getElementById('heroDate').textContent = now.toLocaleDateString('th-TH', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    async function loadDashboard() {
+      initHeroHeader();
+
+      try {
+        const [dashRes, catRes, lowRes] = await Promise.all([
+          fetch('/api/reports/dashboard'),
+          fetch('/api/products/categories'),
+          fetch('/api/reports/low-stock')
+        ]);
+
+        const data = await dashRes.json();
+        const categories = catRes.ok ? await catRes.json() : [];
+        const lowStockItems = lowRes.ok ? await lowRes.json() : [];
+
+        // Hero & Stock Health
+        const total = Number(data.totalProducts) || 0;
+        const outStock = Number(data.outOfStock) || 0;
+        const lowStock = Number(data.lowStock) || 0;
+        const inStock = Math.max(0, total - outStock);
+
+        document.getElementById('heroTotalProducts').textContent = formatNumber(total);
+        document.getElementById('statInStock').textContent = formatNumber(inStock);
+        document.getElementById('statLowStock').textContent = formatNumber(lowStock);
+        document.getElementById('statOutOfStock').textContent = formatNumber(outStock);
+
+        if (total > 0) {
+          const okPure = Math.max(0, total - outStock - lowStock);
+          const pctIn = Math.round((inStock / total) * 100);
+          const pctLow = Math.round((lowStock / total) * 100);
+          const pctOut = Math.round((outStock / total) * 100);
+
+          document.getElementById('pctInStock').textContent = `(${pctIn}%)`;
+          document.getElementById('pctLowStock').textContent = `(${pctLow}%)`;
+          document.getElementById('pctOutStock').textContent = `(${pctOut}%)`;
+
+          document.getElementById('barInStock').style.width = `${(okPure / total) * 100}%`;
+          document.getElementById('barLowStock').style.width = `${(lowStock / total) * 100}%`;
+          document.getElementById('barOutStock').style.width = `${(outStock / total) * 100}%`;
+        }
+
+        // Today's Pulse
+        const tw = data.todayWithdrawals || { count: 0, total_qty: 0 };
+        const ts = data.todayStockIn || { count: 0, total_qty: 0 };
+        document.getElementById('statTodayWithdraw').textContent = formatNumber(tw.count);
+        document.getElementById('statTodayWithdrawQty').textContent = `รวม ${formatNumber(tw.total_qty)} ชิ้น`;
+        document.getElementById('statTodayStockIn').textContent = formatNumber(ts.count);
+        document.getElementById('statTodayStockInQty').textContent = `รวม ${formatNumber(ts.total_qty)} ชิ้น`;
+
+        // Category Bars (top 6)
+        renderCategoryBars(categories, total);
+
+        // Low-Stock Alerts (top 5)
+        renderLowStockAlerts(lowStockItems);
+
+        // Recent Withdrawals Compact Feed (top 6 cards)
+        renderRecentFeed(data.recentWithdrawals || []);
+      } catch (err) {
+        console.error('Dashboard error:', err);
+      }
+    }
+
+    function renderCategoryBars(categories, total) {
+      const container = document.getElementById('categoryBars');
+      const label = document.getElementById('catTotalLabel');
+      if (!categories || categories.length === 0) {
+        label.textContent = '0 หมวดหมู่';
+        container.innerHTML = '<p class="text-muted" style="font-size: 0.85rem;">ยังไม่มีข้อมูลหมวดหมู่สินค้า</p>';
+        return;
+      }
+
+      label.textContent = `${categories.length} หมวดหมู่`;
+      const top = categories.slice(0, 6);
+      const maxCount = Math.max(...top.map(c => Number(c.count) || 0), 1);
+
+      container.innerHTML = top.map(c => {
+        const count = Number(c.count) || 0;
+        const pct = Math.max(4, Math.round((count / maxCount) * 100));
+        const share = total > 0 ? Math.round((count / total) * 100) : 0;
+        const catName = c.category || 'อื่นๆ';
+        return `
+          <a href="/products.html?category=${encodeURIComponent(catName)}" class="cat-bar-row" style="text-decoration: none;">
+            <div class="cat-bar-meta">
+              <span class="cat-bar-name">${escapeHtml(catName)}</span>
+              <span class="cat-bar-count">${formatNumber(count)} รายการ (${share}%)</span>
+            </div>
+            <div class="cat-bar-bg">
+              <div class="cat-bar-fill" style="width: ${pct}%;"></div>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    function renderLowStockAlerts(items) {
+      const container = document.getElementById('lowStockList');
+      if (!items || items.length === 0) {
+        container.innerHTML = `
+          <div style="text-align: center; padding: 1.25rem 0.5rem; color: var(--text-muted); font-size: 0.85rem;">
+            ไม่มีสินค้าที่ต่ำกว่าจุดสั่งซื้อในขณะนี้
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.slice(0, 5).map(p => `
+        <div class="alert-item">
+          <div style="min-width: 0; flex: 1;">
+            <div class="alert-item-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+            <div class="alert-item-code">${escapeHtml(p.code)} • ขั้นต่ำ ${formatNumber(p.min_stock)}</div>
+          </div>
+          <span class="badge ${p.quantity <= 0 ? 'badge-danger' : 'badge-warning'}">
+            เหลือ ${formatNumber(p.quantity)} ${escapeHtml(p.unit || '')}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function renderRecentFeed(list) {
+      const container = document.getElementById('recentFeed');
+      if (!list || list.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state" style="padding: 1.5rem;">
+            <div class="empty-state-icon"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg></div>
+            <div class="empty-state-title">ยังไม่มีการเบิกสินค้า</div>
+            <div class="empty-state-desc">เริ่มเบิกสินค้าโดยไปที่หน้า "เบิกสินค้า (POS)"</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '<div class="recent-feed">' + list.slice(0, 6).map(w => {
+        const dt = parseUtcDate(w.created_at);
+        const time = dt ? dt.toLocaleString('th-TH', {
+          day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+        }) : '-';
+        let statusBadge = `<span class="badge badge-danger">-${formatNumber(w.quantity)} ${escapeHtml(w.unit || '')}</span>`;
+        if (w.returned_quantity > 0 && w.returned_quantity >= w.quantity) {
+          statusBadge += ' <span class="badge badge-success">คืนครบ</span>';
+        } else if (w.returned_quantity > 0) {
+          statusBadge += ` <span class="badge badge-info">คืนแล้ว ${w.returned_quantity}</span>`;
+        }
+        return `
+          <div class="feed-card">
+            <div class="feed-card-top">
+              <span class="cart-item-code">${escapeHtml(w.code)}</span>
+              <div style="display: flex; gap: 0.35rem; align-items: center;">${statusBadge}</div>
+            </div>
+            <div class="feed-card-title" title="${escapeHtml(w.product_name)}">${escapeHtml(w.product_name)}</div>
+            <div class="feed-card-meta">
+              <span>ผู้เบิก: <strong style="color: var(--text-secondary);">${escapeHtml(w.technician_name)}</strong></span>
+              <span>${time}</span>
+            </div>
+          </div>
+        `;
+      }).join('') + '</div>';
+    }
+
+    loadDashboard();
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof window.connectRealtimeEvents === 'function') {
+        sseDisconnect = window.connectRealtimeEvents((ev) => {
+          if (!ev || !ev.type) return;
+          if (['stock_changed', 'withdrawal_created', 'return_created', 'product_changed'].includes(ev.type)) {
+            loadDashboard();
+          }
+        });
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (typeof sseDisconnect === 'function') sseDisconnect();
+    });
+  </script>
+</body>
+</html>
