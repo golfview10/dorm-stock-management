@@ -1,15 +1,46 @@
 {
+  "id": "/",
   "name": "จัดการสต๊อกหอพัก — ระบบจัดการคลังสินค้า",
   "short_name": "จัดการสต๊อกหอพัก",
-  "description": "ระบบจัดการคลังสินค้า เบิก-คืนสต็อก และตรวจสอบรายการเบิกช่างแบบเรียลไทม์",
-  "start_url": "/login.html",
+  "description": "ระบบจัดการคลังสินค้าหอพัก เบิก-คืนสต๊อก และตรวจสอบรายการเบิกช่างแบบเรียลไทม์",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "theme_color": "#2563eb",
   "background_color": "#0b1120",
   "lang": "th",
   "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-32.png",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
       "src": "/favicon.ico",
       "sizes": "64x64 48x48 32x32 16x16",

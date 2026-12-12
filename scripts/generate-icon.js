@@ -7,7 +7,10 @@ const path = require('path');
 const zlib = require('zlib');
 
 const BUILD_DIR = path.join(__dirname, '..', 'build');
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const PUBLIC_ICONS_DIR = path.join(PUBLIC_DIR, 'icons');
 fs.mkdirSync(BUILD_DIR, { recursive: true });
+fs.mkdirSync(PUBLIC_ICONS_DIR, { recursive: true });
 
 // CRC32 table for PNG encoding
 const crcTable = new Uint32Array(256);
@@ -96,9 +99,13 @@ function pointInPoly(px, py, pts) {
   return inside;
 }
 
-function renderIcon(size) {
+function renderIcon(size, options = {}) {
+  const fullBleed = Boolean(options.fullBleed);
+  const scale = options.boxScale || (fullBleed ? 0.84 : 1.0);
   const buf = Buffer.alloc(size * size * 4);
   const s = size;
+
+  const scalePt = ([px, py]) => [0.5 + (px - 0.5) * scale, 0.5 + (py - 0.5) * scale];
 
   // Isometric 3D warehouse box vertices (normalized 0..1)
   const topFace = [
@@ -106,26 +113,26 @@ function renderIcon(size) {
     [0.80, 0.34],
     [0.50, 0.49],
     [0.20, 0.34]
-  ];
+  ].map(scalePt);
   const leftFace = [
     [0.20, 0.34],
     [0.50, 0.49],
     [0.50, 0.80],
     [0.20, 0.65]
-  ];
+  ].map(scalePt);
   const rightFace = [
     [0.80, 0.34],
     [0.80, 0.65],
     [0.50, 0.80],
     [0.50, 0.49]
-  ];
+  ].map(scalePt);
   // Tape strip across top face
   const tapeFace = [
     [0.33, 0.275],
     [0.42, 0.23],
     [0.67, 0.355],
     [0.58, 0.40]
-  ];
+  ].map(scalePt);
 
   // 2x2 supersampling for crisp edges
   const samples = 2;
@@ -137,24 +144,26 @@ function renderIcon(size) {
           const u = (x + (sx + 0.5) / samples) / s;
           const v = (y + (sy + 0.5) / samples) / s;
 
-          // Rounded square badge background
-          const dBg = sdRoundedBox(u, v, 0.5, 0.5, 0.46, 0.46, 0.18);
+          // Rounded square badge background (or full-bleed for maskable/iOS icons)
+          const dBg = fullBleed ? -1 : sdRoundedBox(u, v, 0.5, 0.5, 0.46, 0.46, 0.18);
           if (dBg > 0) continue;
 
-          // Rich indigo -> cyan gradient
+          // Rich royal-blue -> deep-navy gradient matching brand (#2563eb -> #1e3a8a)
           const t = (u * 0.45 + v * 0.55);
-          let r = 30 + t * 14;   // #1e293b -> #0f172a / indigo tint
-          let g = 58 + t * 50;
-          let b = 138 + t * 68;
+          let r = 37 - t * 12;
+          let g = 99 - t * 38;
+          let b = 235 - t * 75;
 
-          // Subtle inner highlight
-          if (dBg > -0.025) {
+          // Subtle inner highlight on rounded badge
+          if (!fullBleed && dBg > -0.025) {
             r = Math.min(255, r + 40);
             g = Math.min(255, g + 55);
             b = Math.min(255, b + 65);
           }
 
           // Isometric box faces
+          const su = 0.5 + (u - 0.5) / scale;
+          const sv = 0.5 + (v - 0.5) / scale;
           if (pointInPoly(u, v, topFace)) {
             r = 253; g = 224; b = 71; // Warm amber-gold top
             if (pointInPoly(u, v, tapeFace)) {
@@ -165,13 +174,12 @@ function renderIcon(size) {
           } else if (pointInPoly(u, v, rightFace)) {
             r = 217; g = 119; b = 6; // Deeper amber right face
             // Barcode lines badge on right face
-            if (u >= 0.56 && u <= 0.74 && v >= 0.54 && v <= 0.68) {
+            if (su >= 0.56 && su <= 0.74 && sv >= 0.54 && sv <= 0.68) {
               r = 255; g = 255; b = 255;
-              // Vertical barcode bars
-              const bx = (u - 0.575) / 0.15;
+              const bx = (su - 0.575) / 0.15;
               const barIdx = Math.floor(bx * 12);
               const pattern = [1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1];
-              if (bx >= 0 && bx <= 1 && v >= 0.565 && v <= 0.655 && pattern[barIdx]) {
+              if (bx >= 0 && bx <= 1 && sv >= 0.565 && sv <= 0.655 && pattern[barIdx]) {
                 r = 15; g = 23; b = 42;
               }
             }
@@ -226,9 +234,18 @@ function buildIco(pngBuffers, sizes) {
 }
 
 const sizes = [16, 32, 48, 64, 128, 256];
-const pngs = sizes.map(renderIcon);
+const pngs = sizes.map((sz) => renderIcon(sz));
 const ico = buildIco(pngs, sizes);
 
 fs.writeFileSync(path.join(BUILD_DIR, 'icon.ico'), ico);
 fs.writeFileSync(path.join(BUILD_DIR, 'icon.png'), pngs[pngs.length - 1]);
-console.log('✅ Generated build/icon.ico and build/icon.png');
+
+// PWA & Browser Favicon assets in public/
+fs.writeFileSync(path.join(PUBLIC_DIR, 'favicon.ico'), ico);
+fs.writeFileSync(path.join(PUBLIC_ICONS_DIR, 'icon-32.png'), pngs[1]);
+fs.writeFileSync(path.join(PUBLIC_ICONS_DIR, 'apple-touch-icon.png'), renderIcon(180, { fullBleed: true, boxScale: 0.86 }));
+fs.writeFileSync(path.join(PUBLIC_ICONS_DIR, 'icon-192.png'), renderIcon(192));
+fs.writeFileSync(path.join(PUBLIC_ICONS_DIR, 'icon-512.png'), renderIcon(512));
+fs.writeFileSync(path.join(PUBLIC_ICONS_DIR, 'icon-maskable-512.png'), renderIcon(512, { fullBleed: true, boxScale: 0.78 }));
+
+console.log('✅ Generated build/icon.ico, build/icon.png, public/favicon.ico, and public/icons/* (32, 180, 192, 512, maskable-512)');
