@@ -2520,6 +2520,64 @@ app.put('/api/users/:id', requireAdmin, async (req, res) => {
   }
 });
 
+app.delete('/api/users/:id', requireAdmin, async (req, res) => {
+  try {
+    const userId = parseInt(req.params.id, 10);
+    if (Number.isNaN(userId)) {
+      return res.status(400).json({ error: 'รหัสผู้ใช้งานไม่ถูกต้อง' });
+    }
+
+    if (Number(userId) === Number(req.user.id)) {
+      return res.status(400).json({ error: 'ไม่สามารถลบบัญชีที่กำลังใช้งานอยู่ได้' });
+    }
+
+    const target = await queryOne(
+      'SELECT id, username, name, role, technician_id, is_active FROM users WHERE id = ?',
+      [userId]
+    );
+    if (!target) {
+      return res.status(404).json({ error: 'ไม่พบผู้ใช้งานที่ต้องการลบ' });
+    }
+
+    if (target.role === 'admin') {
+      const otherAdmins = await queryOne(
+        "SELECT COUNT(*) as cnt FROM users WHERE role = 'admin' AND is_active = 1 AND id != ?",
+        [userId]
+      );
+      if (!otherAdmins || Number(otherAdmins.cnt) === 0) {
+        return res.status(400).json({ error: 'ไม่สามารถลบผู้ดูแลระบบคนสุดท้ายได้' });
+      }
+    }
+
+    await runTransaction(async ({ runSql: txRunSql }) => {
+      // Preserve historical records by detaching nullable user_id references
+      await txRunSql('UPDATE withdrawals SET user_id = NULL WHERE user_id = ?', [userId]);
+      await txRunSql('UPDATE stock_in SET user_id = NULL WHERE user_id = ?', [userId]);
+      await txRunSql('UPDATE activity_logs SET user_id = NULL WHERE user_id = ?', [userId]);
+      await txRunSql('DELETE FROM user_projects WHERE user_id = ?', [userId]);
+      await txRunSql('DELETE FROM users WHERE id = ?', [userId]);
+    });
+
+    await logActivity({
+      userId: req.user.id,
+      username: req.user.username,
+      projectId: null,
+      action: 'DELETE_USER',
+      actionType: 'ผู้ใช้งาน',
+      description: `ลบผู้ใช้งาน: ${target.username} (${target.name || '-'}, สิทธิ์: ${target.role})`,
+      details: { deleted_user_id: target.id, username: target.username, name: target.name, role: target.role, technician_id: target.technician_id },
+      ip: getClientIp(req)
+    });
+
+    res.json({
+      message: `ลบผู้ใช้งาน "${target.username}" สำเร็จ`,
+      deleted: target
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ============================================
 // Withdrawals API (Project-Scoped)
 // ============================================

@@ -240,7 +240,7 @@
                 <th>โครงการ / สังกัดช่าง</th>
                 <th>ตั้งคำถามปลอดภัย?</th>
                 <th>สถานะ</th>
-                <th style="width: 100px;">จัดการ</th>
+                <th style="width: 165px;">จัดการ</th>
               </tr>
             </thead>
             <tbody id="tableBody">
@@ -336,6 +336,35 @@
           <button type="submit" class="btn btn-primary" id="btnSave">บันทึกข้อมูล</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Delete User Confirm Modal -->
+  <div class="modal-overlay hidden" id="deleteUserModalOverlay" role="dialog" aria-modal="true" aria-labelledby="deleteUserTitle">
+    <div class="modal" style="max-width: 420px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="deleteUserTitle" style="display: flex; align-items: center; gap: 0.55rem;">
+          <span style="display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: var(--accent-danger-light); color: var(--text-danger); border: 1px solid var(--accent-danger-border); flex-shrink: 0;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+          </span>
+          <span>ยืนยันการลบผู้ใช้งาน</span>
+        </h3>
+        <button type="button" class="modal-close" onclick="closeDeleteUserModal()" aria-label="ปิด">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="deleteUserId">
+        <p id="deleteUserMessage" style="margin: 0 0 0.75rem; font-size: 0.92rem; line-height: 1.6; color: var(--text-primary);"></p>
+        <p style="margin: 0; font-size: 0.82rem; line-height: 1.5; color: var(--text-muted); padding: 0.65rem 0.8rem; border-radius: var(--radius-sm); background: var(--bg-secondary); border: 1px solid var(--border-subtle);">
+          ประวัติการเบิก-คืนสินค้าและ Audit Logs ที่เคยบันทึกไว้จะยังคงถูกเก็บรักษาไว้ตามเดิม แต่บัญชีนี้จะไม่สามารถเข้าสู่ระบบได้อีก
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeDeleteUserModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDeleteUser" onclick="confirmDeleteUser()">ลบผู้ใช้งาน</button>
+      </div>
     </div>
   </div>
 
@@ -440,10 +469,18 @@
             <td>${hasSec}</td>
             <td>${statusBadge}</td>
             <td>
-              <button class="btn btn-ghost btn-sm" onclick="editUser(${u.id})">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                <span>แก้ไข</span>
-              </button>
+              <div style="display: inline-flex; align-items: center; gap: 0.4rem;">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="editUser(${u.id})">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                  <span>แก้ไข</span>
+                </button>
+                ${(Number(u.id) !== Number(user.id) && u.username !== user.username) ? `
+                  <button type="button" class="btn btn-ghost btn-sm" style="color: var(--text-danger); border-color: var(--accent-danger-border); background: var(--accent-danger-light);" onclick="openDeleteUserModal(${u.id})" title="ลบผู้ใช้งาน" aria-label="ลบผู้ใช้งาน ${escapeHtml(u.username)}">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    <span>ลบ</span>
+                  </button>
+                ` : ''}
+              </div>
             </td>
           </tr>
         `;
@@ -560,6 +597,44 @@
 
     function closeModal() {
       document.getElementById('userModalOverlay').classList.add('hidden');
+    }
+
+    function openDeleteUserModal(id) {
+      const u = users.find(x => Number(x.id) === Number(id));
+      if (!u) return;
+      document.getElementById('deleteUserId').value = u.id;
+      document.getElementById('deleteUserMessage').innerHTML =
+        `คุณต้องการลบบัญชีผู้ใช้งาน <strong>${escapeHtml(u.username)}</strong> (${escapeHtml(u.name || '-')}) ใช่หรือไม่?`;
+      document.getElementById('deleteUserModalOverlay').classList.remove('hidden');
+    }
+
+    function closeDeleteUserModal() {
+      document.getElementById('deleteUserModalOverlay').classList.add('hidden');
+    }
+
+    async function confirmDeleteUser() {
+      const id = document.getElementById('deleteUserId').value;
+      if (!id) return;
+      const btn = document.getElementById('btnConfirmDeleteUser');
+      btn.disabled = true;
+      btn.textContent = 'กำลังลบ...';
+
+      try {
+        const res = await fetch('/api/users/' + id, { method: 'DELETE' });
+        const data = await res.json();
+        if (res.ok) {
+          showToast(data.message || 'ลบผู้ใช้งานสำเร็จ', 'success');
+          closeDeleteUserModal();
+          await loadMetaAndUsers();
+        } else {
+          showToast(data.error || 'ไม่สามารถลบผู้ใช้งานได้', 'error');
+        }
+      } catch (err) {
+        showToast('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'ลบผู้ใช้งาน';
+      }
     }
 
     async function saveUser(e) {
