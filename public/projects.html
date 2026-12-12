@@ -528,7 +528,8 @@
         const data = await res.json();
         if (res.ok) {
           const matched = data.matched ?? data.updated ?? 0;
-          showToast(`ซิงค์ภาพกลางสำเร็จ — จับคู่ภาพได้ ${formatNumber(matched)} รายการ`, 'success');
+          const msg = data.message || `ซิงค์ภาพกลางสำเร็จ — จับคู่ภาพได้ ${formatNumber(matched)} รายการ`;
+          showToast(msg, data.toastType || 'success', 5500);
           loadProjectsAndStats();
         } else {
           showToast(data.error || 'ซิงค์ภาพกลางไม่สำเร็จ', 'error');

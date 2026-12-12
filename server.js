@@ -30,7 +30,8 @@ const {
   findSharedImageForProduct,
   resolveSharedImagesForProducts,
   deleteImageIfUnused,
-  getCachedOrFetchImage
+  getCachedOrFetchImage,
+  getPublicImageUrl
 } = require('./services/image-storage');
 
 const app = express();
@@ -344,36 +345,57 @@ app.get('/api/media/products/:filename', async (req, res) => {
     if (!filename || filename === '.' || filename === '..') {
       return res.status(400).json({ error: 'ชื่อไฟล์รูปภาพไม่ถูกต้อง' });
     }
-    const result = await getCachedOrFetchImage(filename, getUploadsProductsDir());
-    if (!result.found || !result.filePath) {
-      return res.status(404).json({ error: 'ไม่พบรูปภาพสินค้า' });
+
+    const uploadsDir = getUploadsProductsDir();
+    const localPath = path.join(uploadsDir, filename);
+
+    // On Cloud Host (e.g. Render Free), if not already in local container cache, redirect directly
+    // to Supabase Public Storage CDN so images load in parallel with zero Render RAM/CPU pressure
+    if (!fs.existsSync(localPath) && isCloudHosted()) {
+      const publicUrl = getPublicImageUrl(filename);
+      if (publicUrl && /^https?:\/\//i.test(publicUrl)) {
+        res.setHeader('Cache-Control', 'public, max-age=86400');
+        return res.redirect(302, publicUrl);
+      }
     }
 
-    const resolvedPath = path.resolve(result.filePath);
-    let size = result.size;
-    let mtimeMs = result.mtimeMs;
-    if (size === undefined || mtimeMs === undefined) {
-      try {
-        const st = fs.statSync(resolvedPath);
-        size = st.size;
-        mtimeMs = st.mtimeMs;
-      } catch (_) {}
+    const result = await getCachedOrFetchImage(filename, uploadsDir);
+    if (!result.found) {
+      return res.status(404).json({ error: 'ไม่พบรูปภาพสินค้า' });
     }
 
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     if (result.contentType) {
       res.setHeader('Content-Type', result.contentType);
     }
-    if (size !== undefined && mtimeMs !== undefined) {
-      const etag = `W/"${size}-${Math.floor(mtimeMs)}"`;
-      res.setHeader('ETag', etag);
-      res.setHeader('Last-Modified', new Date(mtimeMs).toUTCString());
-      if (req.headers['if-none-match'] === etag) {
-        return res.status(304).end();
+
+    if (result.filePath && fs.existsSync(result.filePath)) {
+      const resolvedPath = path.resolve(result.filePath);
+      let size = result.size;
+      let mtimeMs = result.mtimeMs;
+      if (size === undefined || mtimeMs === undefined) {
+        try {
+          const st = fs.statSync(resolvedPath);
+          size = st.size;
+          mtimeMs = st.mtimeMs;
+        } catch (_) {}
       }
+      if (size !== undefined && mtimeMs !== undefined) {
+        const etag = `W/"${size}-${Math.floor(mtimeMs)}"`;
+        res.setHeader('ETag', etag);
+        res.setHeader('Last-Modified', new Date(mtimeMs).toUTCString());
+        if (req.headers['if-none-match'] === etag) {
+          return res.status(304).end();
+        }
+      }
+      return res.sendFile(resolvedPath);
     }
 
-    return res.sendFile(resolvedPath);
+    if (result.buffer) {
+      return res.send(result.buffer);
+    }
+
+    return res.status(404).json({ error: 'ไม่พบรูปภาพสินค้า' });
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
@@ -862,6 +884,30 @@ app.post('/api/projects/:id/sync-images', requireAdmin, async (req, res) => {
       return res.status(404).json({ error: 'ไม่พบโครงการที่ระบุ' });
     }
 
+    const statsRow = await queryOne(
+      `SELECT
+         COUNT(*) as total,
+         COALESCE(SUM(CASE WHEN image_url IS NOT NULL AND TRIM(image_url) != '' THEN 1 ELSE 0 END), 0) as with_image
+       FROM products
+       WHERE project_id = ?`,
+      [projectId]
+    );
+    const totalProducts = statsRow ? Number(statsRow.total || 0) : 0;
+    const alreadyWithImage = statsRow ? Number(statsRow.with_image || 0) : 0;
+
+    if (totalProducts === 0) {
+      return res.json({
+        ok: true,
+        project_id: projectId,
+        totalProducts: 0,
+        alreadyWithImage: 0,
+        checked: 0,
+        updated: 0,
+        toastType: 'warning',
+        message: `โครงการ "${project.name}" ยังไม่มีรายการสินค้า (0 รายการ) — กรุณานำเข้า CSV หรือคัดลอกสินค้าจากคลังกลางก่อน`
+      });
+    }
+
     const missing = await queryAll(
       "SELECT id, code, name FROM products WHERE project_id = ? AND (image_url IS NULL OR TRIM(image_url) = '')",
       [projectId]
@@ -884,14 +930,17 @@ app.post('/api/projects/:id/sync-images', requireAdmin, async (req, res) => {
       }
     }
 
+    const totalWithImageNow = alreadyWithImage + updatedCount;
+    const remainingWithoutImage = Math.max(0, totalProducts - totalWithImageNow);
+
     await logActivity({
       userId: req.user.id,
       username: req.user.username,
       projectId,
       action: 'SYNC_PROJECT_IMAGES',
       actionType: 'โครงการ',
-      description: `ซิงค์ภาพสินค้าจากคลังกลางให้โครงการ [${project.code}] ${project.name}: จับคู่สำเร็จ ${updatedCount}/${missing.length} รายการ`,
-      details: { checked: missing.length, updated: updatedCount },
+      description: `ซิงค์ภาพสินค้าจากคลังกลางให้โครงการ [${project.code}] ${project.name}: จับคู่เพิ่ม ${updatedCount}/${missing.length} รายการ (มีภาพรวม ${totalWithImageNow}/${totalProducts})`,
+      details: { totalProducts, alreadyWithImage, checked: missing.length, updated: updatedCount, totalWithImageNow },
       ip: getClientIp(req)
     });
 
@@ -899,12 +948,21 @@ app.post('/api/projects/:id/sync-images', requireAdmin, async (req, res) => {
       broadcastRealtimeEvent({ type: 'product_changed', projectId, meta: { action: 'sync_images', updated: updatedCount } });
     }
 
+    const message = updatedCount > 0
+      ? `ซิงค์ภาพกลางสำเร็จ! เชื่อมภาพเพิ่ม ${updatedCount} รายการ (มีภาพแล้ว ${totalWithImageNow}/${totalProducts} รายการ)`
+      : `โครงการนี้เชื่อมภาพกลางครบแล้ว ${totalWithImageNow}/${totalProducts} รายการ` +
+        (remainingWithoutImage > 0 ? ` (อีก ${remainingWithoutImage} รายการยังไม่มีภาพต้นฉบับในคลังกลาง)` : '');
+
     res.json({
       ok: true,
       project_id: projectId,
+      totalProducts,
+      alreadyWithImage,
+      totalWithImageNow,
       checked: missing.length,
       updated: updatedCount,
-      message: `ซิงค์ภาพกลางสำเร็จ ${updatedCount} จาก ${missing.length} รายการที่ยังไม่มีรูป`
+      toastType: updatedCount > 0 ? 'success' : 'info',
+      message
     });
   } catch (err) {
     res.status(500).json({ error: err.message });

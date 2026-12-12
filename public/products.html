@@ -708,7 +708,7 @@
         const safeCodeJs = (p.code || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         const safeUnitJs = (p.unit || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         const imgHtml = p.image_url 
-            ? `<img loading="lazy" src="${p.image_url}" class="product-card-image" alt="${escapeHtml(p.name)}" onerror="this.src=''; this.style.display='none'; this.nextElementSibling.style.display='flex';">
+            ? `<img loading="lazy" src="${escapeHtml(p.image_url)}" class="product-card-image" alt="${escapeHtml(p.name)}" onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='flex';">
                <div class="product-card-image" style="display:none;">${SVG_BOX_LG}</div>`
             : `<div class="product-card-image">${SVG_BOX_LG}</div>`;
         const sharedBadgeCardHtml = p.is_shared_image

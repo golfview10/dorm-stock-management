@@ -437,46 +437,55 @@ async function getCachedOrFetchImage(filename, uploadsDir) {
     };
   }
 
-  // 2. Fetch once from Supabase Storage
+  // 2. Fetch once from Supabase Storage (isolated try/catch blocks so a bad service key never blocks public bucket fetches)
   const cfg = loadDbConfig();
   if (!cfg.supabaseUrl) {
-    return { found: false, filePath: null, cached: false, contentType: null, size: 0, mtimeMs: 0 };
+    return { found: false, filePath: null, buffer: null, cached: false, contentType: null, size: 0, mtimeMs: 0 };
   }
 
   const bucket = cfg.storageBucket || DEFAULT_STORAGE_BUCKET;
+  const publicUrl = getPublicImageUrl(safeName, cfg);
   let buffer = null;
 
+  // 2a. Public CDN URL first (uses Supabase Cached Egress & works even if SUPABASE_SERVICE_KEY is missing/invalid)
   try {
-    const client = getSupabaseClient(cfg);
-    if (client) {
-      const { data, error } = await client.storage.from(bucket).download(safeName);
-      if (!error && data) {
-        const arrBuf = await data.arrayBuffer();
+    const res = await fetch(publicUrl);
+    if (res.ok) {
+      const arrBuf = await res.arrayBuffer();
+      if (arrBuf && arrBuf.byteLength > 0) {
         buffer = Buffer.from(arrBuf);
       }
     }
+  } catch (pubErr) {
+    console.warn(`⚠️ Public Storage fetch failed for "${safeName}":`, pubErr.message);
+  }
 
-    // Public URL fallback (works even if service key is not configured on read-only clients)
-    if (!buffer) {
-      const publicUrl = getPublicImageUrl(safeName, cfg);
-      const res = await fetch(publicUrl);
-      if (res.ok) {
-        const arrBuf = await res.arrayBuffer();
-        buffer = Buffer.from(arrBuf);
+  // 2b. Authenticated SDK fallback (for private buckets)
+  if (!buffer) {
+    try {
+      const client = getSupabaseClient(cfg);
+      if (client) {
+        const { data, error } = await client.storage.from(bucket).download(safeName);
+        if (!error && data) {
+          const arrBuf = await data.arrayBuffer();
+          if (arrBuf && arrBuf.byteLength > 0) {
+            buffer = Buffer.from(arrBuf);
+          }
+        }
       }
+    } catch (sdkErr) {
+      console.warn(`⚠️ SDK Storage fetch failed for "${safeName}":`, sdkErr.message);
     }
-  } catch (err) {
-    console.warn(`⚠️ Failed to fetch image "${safeName}" from Supabase Storage:`, err.message);
-    return { found: false, filePath: null, cached: false, contentType: null, size: 0, mtimeMs: 0, error: err.message };
   }
 
   if (!buffer || buffer.length === 0) {
-    return { found: false, filePath: null, cached: false, contentType: null, size: 0, mtimeMs: 0 };
+    return { found: false, filePath: null, buffer: null, cached: false, contentType: null, size: 0, mtimeMs: 0 };
   }
 
   // 3. Persist to local disk cache atomically
   let size = buffer.length;
   let mtimeMs = Date.now();
+  let writtenToDisk = false;
   try {
     if (!fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
@@ -489,18 +498,22 @@ async function getCachedOrFetchImage(filename, uploadsDir) {
       fs.writeFileSync(localPath, buffer);
       try { if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath); } catch (__) {}
     }
-    try {
-      const st = fs.statSync(localPath);
-      size = st.size;
-      mtimeMs = st.mtimeMs;
-    } catch (_) {}
+    if (fs.existsSync(localPath)) {
+      writtenToDisk = true;
+      try {
+        const st = fs.statSync(localPath);
+        size = st.size;
+        mtimeMs = st.mtimeMs;
+      } catch (_) {}
+    }
   } catch (err) {
     console.warn(`⚠️ Could not write image cache "${localPath}":`, err.message);
   }
 
   return {
     found: true,
-    filePath: localPath,
+    filePath: writtenToDisk ? localPath : null,
+    buffer,
     cached: false,
     contentType,
     size,

@@ -73,6 +73,25 @@ function isMaskedValue(val) {
   return s.includes('****') || /^\S{6}\.\.\.\S{4}$/.test(s);
 }
 
+function sanitizeEnvCredential(val) {
+  if (!val) return '';
+  let s = String(val).trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    s = s.slice(1, -1).trim();
+  }
+  s = s.replace(/^Bearer\s+/i, '').replace(/[\r\n\t ]+/g, '');
+  return s;
+}
+
+function sanitizeEnvUrl(val) {
+  if (!val) return '';
+  let s = String(val).trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    s = s.slice(1, -1).trim();
+  }
+  return s.replace(/[\r\n\t]+/g, '').trim();
+}
+
 /**
  * Loads effective database & storage configuration.
  * Priority: Cloud Host lock ('online') > Environment variables (.env) > db-config.json > defaults.
@@ -82,20 +101,20 @@ function loadDbConfig() {
   const cloudHosted = isCloudHosted();
 
   const envMode = process.env.DB_MODE ? process.env.DB_MODE.trim() : '';
-  const envDatabaseUrl = process.env.DATABASE_URL ? process.env.DATABASE_URL.trim() : '';
-  const envSupabaseUrl = process.env.SUPABASE_URL ? process.env.SUPABASE_URL.trim() : '';
-  const envServiceKey = process.env.SUPABASE_SERVICE_KEY ? process.env.SUPABASE_SERVICE_KEY.trim() : '';
-  const envBucket = process.env.SUPABASE_STORAGE_BUCKET ? process.env.SUPABASE_STORAGE_BUCKET.trim() : '';
-  const envRemoteAppUrl = process.env.REMOTE_APP_URL ? process.env.REMOTE_APP_URL.trim() : '';
+  const envDatabaseUrl = sanitizeEnvUrl(process.env.DATABASE_URL);
+  const envSupabaseUrl = sanitizeEnvUrl(process.env.SUPABASE_URL);
+  const envServiceKey = sanitizeEnvCredential(process.env.SUPABASE_SERVICE_KEY);
+  const envBucket = sanitizeEnvUrl(process.env.SUPABASE_STORAGE_BUCKET);
+  const envRemoteAppUrl = sanitizeEnvUrl(process.env.REMOTE_APP_URL);
 
-  const databaseUrl = envDatabaseUrl || String(fileCfg.databaseUrl || '').trim();
+  const databaseUrl = envDatabaseUrl || sanitizeEnvUrl(fileCfg.databaseUrl);
   const mode = cloudHosted
     ? 'online'
     : normalizeMode(envMode || fileCfg.mode || (databaseUrl ? 'online' : 'local'));
-  const supabaseUrl = (envSupabaseUrl || String(fileCfg.supabaseUrl || '').trim() || DEFAULT_SUPABASE_URL).replace(/\/+$/, '');
-  const supabaseServiceKey = envServiceKey || String(fileCfg.supabaseServiceKey || '').trim();
-  const storageBucket = envBucket || String(fileCfg.storageBucket || '').trim() || DEFAULT_STORAGE_BUCKET;
-  const remoteAppUrl = (envRemoteAppUrl || String(fileCfg.remoteAppUrl || '').trim()).replace(/\/+$/, '');
+  const supabaseUrl = (envSupabaseUrl || sanitizeEnvUrl(fileCfg.supabaseUrl) || DEFAULT_SUPABASE_URL).replace(/\/+$/, '');
+  const supabaseServiceKey = envServiceKey || sanitizeEnvCredential(fileCfg.supabaseServiceKey);
+  const storageBucket = envBucket || sanitizeEnvUrl(fileCfg.storageBucket) || DEFAULT_STORAGE_BUCKET;
+  const remoteAppUrl = (envRemoteAppUrl || sanitizeEnvUrl(fileCfg.remoteAppUrl)).replace(/\/+$/, '');
 
   return {
     mode,
