@@ -912,9 +912,184 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
       }
+
+      if (sidebarNav) {
+        organizeCollapsibleSidebarNav(sidebarNav, isAdmin);
+      }
     }
   }
 });
+
+// ============================================
+// Collapsible Grouped Sidebar Navigation
+// ============================================
+function loadNavGroupState() {
+  try {
+    const raw = localStorage.getItem('stock_nav_groups');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (_) {}
+  return { main: true, tools: false, admin: false };
+}
+
+function saveNavGroupState(state) {
+  try {
+    localStorage.setItem('stock_nav_groups', JSON.stringify(state));
+  } catch (_) {}
+}
+
+function organizeCollapsibleSidebarNav(sidebarNav, isAdmin) {
+  if (!sidebarNav || sidebarNav.dataset.groupedInit === '1') return;
+
+  const allItems = Array.from(sidebarNav.querySelectorAll('.nav-item'));
+  if (allItems.length === 0) return;
+
+  const byId = new Map();
+  allItems.forEach((el) => {
+    if (el.id) byId.set(el.id, el);
+  });
+
+  const mainIds = ['nav-dashboard', 'nav-withdraw', 'nav-stock-in', 'nav-products'];
+  const toolIds = ['nav-barcode', 'nav-technicians', 'nav-reports'];
+  const adminIds = ['nav-projects', 'nav-users', 'nav-logs', 'nav-db-settings'];
+  const assigned = new Set();
+
+  const pickItems = (ids) => {
+    const list = [];
+    ids.forEach((id) => {
+      const el = byId.get(id);
+      if (el) {
+        list.push(el);
+        assigned.add(el);
+      }
+    });
+    return list;
+  };
+
+  const mainItems = pickItems(mainIds);
+  const toolItems = pickItems(toolIds);
+  const adminItems = isAdmin ? pickItems(adminIds) : [];
+
+  // Keep any uncategorized items under tools so nothing is ever dropped
+  allItems.forEach((el) => {
+    if (!assigned.has(el)) {
+      if (adminIds.includes(el.id) && !isAdmin) return;
+      toolItems.push(el);
+      assigned.add(el);
+    }
+  });
+
+  const groups = [
+    { key: 'main', title: 'คลังสินค้า', items: mainItems },
+    { key: 'tools', title: 'เครื่องมือและรายงาน', items: toolItems },
+    ...(isAdmin && adminItems.length > 0 ? [{ key: 'admin', title: 'ผู้ดูแลระบบ', items: adminItems }] : [])
+  ].filter((g) => g.items.length > 0);
+
+  if (groups.length === 0) return;
+
+  const state = loadNavGroupState();
+  // Ensure active page's group is always expanded
+  groups.forEach((g) => {
+    const hasActive = g.items.some((el) => el.classList.contains('active'));
+    if (hasActive) {
+      state[g.key] = true;
+    } else if (typeof state[g.key] !== 'boolean') {
+      state[g.key] = g.key === 'main';
+    }
+  });
+
+  sidebarNav.innerHTML = '';
+
+  // Top compact toolbar with 1-click Expand All / Collapse toggle
+  const toolbar = document.createElement('div');
+  toolbar.className = 'nav-groups-toolbar';
+  toolbar.innerHTML = `
+    <span class="nav-groups-toolbar-label">หมวดหมู่เมนู</span>
+    <button type="button" class="nav-toggle-all-btn" id="btnToggleAllNavGroups"></button>
+  `;
+  sidebarNav.appendChild(toolbar);
+
+  const toggleAllBtn = toolbar.querySelector('#btnToggleAllNavGroups');
+  const groupEls = new Map();
+
+  function syncToggleAllLabel() {
+    const allOpen = groups.every((g) => Boolean(state[g.key]));
+    toggleAllBtn.textContent = allOpen ? 'พับเก็บ' : 'แสดงทั้งหมด';
+    toggleAllBtn.setAttribute('aria-pressed', allOpen ? 'true' : 'false');
+    toggleAllBtn.title = allOpen ? 'ย่อหมวดหมู่เมนูที่ไม่ได้ใช้งาน' : 'กางเมนูทั้งหมดทุกหมวดหมู่';
+  }
+
+  function applyGroupState(key) {
+    const entry = groupEls.get(key);
+    if (!entry) return;
+    const isOpen = Boolean(state[key]);
+    entry.section.classList.toggle('is-collapsed', !isOpen);
+    entry.toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  }
+
+  groups.forEach((g) => {
+    const section = document.createElement('div');
+    section.className = 'nav-section nav-group';
+    section.dataset.group = g.key;
+
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'nav-group-toggle';
+    toggleBtn.innerHTML = `
+      <span class="nav-group-toggle-left">
+        <span class="nav-group-title">${escapeHtml(g.title)}</span>
+        <span class="nav-group-count">${g.items.length}</span>
+      </span>
+      <svg class="nav-group-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    `;
+
+    const body = document.createElement('div');
+    body.className = 'nav-group-body';
+    const inner = document.createElement('div');
+    inner.className = 'nav-group-items';
+    g.items.forEach((item) => inner.appendChild(item));
+    body.appendChild(inner);
+
+    section.appendChild(toggleBtn);
+    section.appendChild(body);
+    sidebarNav.appendChild(section);
+
+    groupEls.set(g.key, { section, toggleBtn });
+    applyGroupState(g.key);
+
+    toggleBtn.addEventListener('click', () => {
+      state[g.key] = !state[g.key];
+      applyGroupState(g.key);
+      saveNavGroupState(state);
+      syncToggleAllLabel();
+    });
+  });
+
+  toggleAllBtn.addEventListener('click', () => {
+    const allOpen = groups.every((g) => Boolean(state[g.key]));
+    if (allOpen) {
+      // Collapse back to compact mode (keep active group or main open)
+      groups.forEach((g) => {
+        const hasActive = g.items.some((el) => el.classList.contains('active'));
+        state[g.key] = hasActive || g.key === 'main';
+      });
+    } else {
+      groups.forEach((g) => {
+        state[g.key] = true;
+      });
+    }
+    groups.forEach((g) => applyGroupState(g.key));
+    saveNavGroupState(state);
+    syncToggleAllLabel();
+  });
+
+  syncToggleAllLabel();
+  sidebarNav.dataset.groupedInit = '1';
+}
 
 // ============================================
 // PWA Service Worker Registration (Desktop & Mobile Installability)
