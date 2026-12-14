@@ -124,94 +124,112 @@
     </aside>
 
     <main class="main-content">
-      <div class="page-header">
-        <div class="page-header-clearance" style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
-          <div style="display: flex; align-items: center; gap: 0.85rem;">
-            <div class="header-badge">
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="m7.5 4.27 9 5.15"></path>
-                <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
-                <path d="m3.3 7 8.7 5 8.7-5"></path>
-                <path d="M12 22V12"></path>
+      <!-- Modern 1-Row Page Header -->
+      <header class="saas-page-header">
+        <div class="saas-page-header-left">
+          <div class="saas-page-title-row">
+            <h1 class="saas-page-title">รายการสินค้า</h1>
+            <div id="activeProjectHeaderBadge"></div>
+          </div>
+          <p class="saas-page-subtitle">ดู ค้นหา และจัดการรายการสินค้าทั้งหมดในคลัง</p>
+        </div>
+        <div class="saas-page-actions">
+          <div class="action-dropdown" id="csvActionDropdown">
+            <button type="button" class="btn btn-ghost" id="btnCsvMenu" onclick="toggleCsvMenu(event)" aria-haspopup="menu" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="8" y1="13" x2="16" y2="13"></line>
+                <line x1="8" y1="17" x2="16" y2="17"></line>
               </svg>
-            </div>
-            <div>
-              <h1>รายการสินค้า</h1>
-              <p>ดู ค้นหา และจัดการสินค้าทั้งหมดในคลังอย่างมีประสิทธิภาพ</p>
+              <span>CSV</span>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="action-dropdown-menu" role="menu">
+              <button type="button" class="action-dropdown-item" role="menuitem" onclick="closeCsvMenu(); showCsvImportModal();">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="17 8 12 3 7 8"></polyline>
+                  <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                <span>นำเข้าสินค้าจาก CSV</span>
+              </button>
+              <button type="button" class="action-dropdown-item" role="menuitem" onclick="closeCsvMenu(); exportProductsCsv();">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>ส่งออกเป็นไฟล์ CSV</span>
+              </button>
             </div>
           </div>
-          <div id="activeProjectHeaderBadge"></div>
-        </div>
-      </div>
-
-      <!-- Filter Bar -->
-      <div class="filter-bar">
-        <div class="search-wrapper">
-          <span class="search-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          <button type="button" class="btn btn-primary" onclick="showAddProductModal()">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
-          </span>
-          <input type="text" class="form-input" id="searchInput" 
-                 placeholder="ค้นหารหัส, บาร์โค้ด หรือชื่อสินค้า..." oninput="debounceSearch()">
-        </div>
-        <select class="form-select" id="activeFilter" onchange="currentPage = 1; loadProducts();">
-          <option value="1">ใช้งาน</option>
-          <option value="instock">มีสินค้า (พร้อมเบิก)</option>
-          <option value="lowstock">ใกล้หมด (ต่ำกว่าขั้นต่ำ)</option>
-          <option value="outstock">สินค้าหมด</option>
-          <option value="">ทั้งหมด</option>
-          <option value="0">ยกเลิก</option>
-        </select>
-        <div class="view-toggle" role="group" aria-label="รูปแบบการแสดงผล">
-          <button type="button" class="view-toggle-btn active" id="btnViewGrid" onclick="setProductsView('grid')" title="มุมมองการ์ด">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
-            <span>การ์ด</span>
-          </button>
-          <button type="button" class="view-toggle-btn" id="btnViewTable" onclick="setProductsView('table')" title="มุมมองตาราง">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-            <span>ตาราง</span>
+            <span>เพิ่มสินค้า</span>
           </button>
         </div>
-        <button class="btn btn-ghost" onclick="exportProductsCsv()" title="ส่งออกรายการสินค้าทั้งหมดเป็นไฟล์ CSV (เปิดใน Excel ได้ทันที)">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>ส่งออก CSV</span>
-        </button>
-        <button class="btn btn-ghost" onclick="showCsvImportModal()" title="นำเข้ารายการสินค้าจากไฟล์ CSV / Excel">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-            <polyline points="17 8 12 3 7 8"></polyline>
-            <line x1="12" y1="3" x2="12" y2="15"></line>
-          </svg>
-          <span>นำเข้า CSV</span>
-        </button>
-        <button class="btn btn-primary" onclick="showAddProductModal()">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          <span>เพิ่มสินค้า</span>
-        </button>
-      </div>
+      </header>
 
-      <!-- Category Tabs -->
-      <div class="category-tabs-container" id="categoryTabs">
-        <!-- Tabs injected by JS -->
-      </div>
-
-      <!-- Products Grid -->
-      <div id="productsContainer">
-        <div class="loading-overlay">
-          <div class="loading-spinner"></div>
-          <span>กำลังโหลด...</span>
+      <!-- Unified Catalog Shell (Shopify Admin Style) -->
+      <section class="catalog-shell">
+        <!-- Underline Category Tabs -->
+        <div class="underline-tabs" id="categoryTabs" role="tablist" aria-label="หมวดหมู่สินค้า">
+          <!-- Tabs injected by JS -->
         </div>
-      </div>
-        <div id="paginationContainer" class="pagination" style="margin-top: 1rem;"></div>
+
+        <!-- Balanced Filter & View Toolbar -->
+        <div class="catalog-toolbar">
+          <div class="catalog-toolbar-left">
+            <div class="search-wrapper">
+              <span class="search-icon">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </span>
+              <input type="text" class="form-input" id="searchInput"
+                     placeholder="ค้นหารหัส, บาร์โค้ด หรือชื่อสินค้า..." oninput="debounceSearch()">
+            </div>
+            <select class="form-select" id="activeFilter" onchange="currentPage = 1; loadProducts();" aria-label="กรองตามสถานะสต๊อก">
+              <option value="1">สถานะ: ใช้งาน</option>
+              <option value="instock">มีสินค้า (พร้อมเบิก)</option>
+              <option value="lowstock">ใกล้หมด (ต่ำกว่าขั้นต่ำ)</option>
+              <option value="outstock">สินค้าหมด</option>
+              <option value="">ทั้งหมด</option>
+              <option value="0">ยกเลิก</option>
+            </select>
+          </div>
+          <div class="catalog-toolbar-right">
+            <div class="view-toggle" role="group" aria-label="รูปแบบการแสดงผล">
+              <button type="button" class="view-toggle-btn active" id="btnViewGrid" onclick="setProductsView('grid')" title="มุมมองการ์ด">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+                <span>การ์ด</span>
+              </button>
+              <button type="button" class="view-toggle-btn" id="btnViewTable" onclick="setProductsView('table')" title="มุมมองตาราง">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+                <span>ตาราง</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Products Grid / Table Body -->
+        <div class="catalog-body" id="catalogBody">
+          <div id="productsContainer">
+            <div class="loading-overlay">
+              <div class="loading-spinner"></div>
+              <span>กำลังโหลด...</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <div id="paginationContainer" class="pagination" style="margin-top: 1rem;"></div>
     </main>
   </div>
 
@@ -503,11 +521,29 @@
     const SVG_EDIT = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>';
     const SVG_TRASH = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
 
+    function toggleCsvMenu(e) {
+      if (e) e.stopPropagation();
+      const dd = document.getElementById('csvActionDropdown');
+      const btn = document.getElementById('btnCsvMenu');
+      if (!dd) return;
+      const isOpen = dd.classList.toggle('open');
+      if (btn) btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    function closeCsvMenu() {
+      const dd = document.getElementById('csvActionDropdown');
+      const btn = document.getElementById('btnCsvMenu');
+      if (dd) dd.classList.remove('open');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
     function updateViewToggleUI() {
       const btnGrid = document.getElementById('btnViewGrid');
       const btnTable = document.getElementById('btnViewTable');
+      const bodyEl = document.getElementById('catalogBody');
       if (btnGrid) btnGrid.classList.toggle('active', productsView === 'grid');
       if (btnTable) btnTable.classList.toggle('active', productsView === 'table');
+      if (bodyEl) bodyEl.classList.toggle('is-table-view', productsView === 'table');
     }
 
     function setProductsView(view) {
@@ -571,12 +607,14 @@
         const res = await fetch('/api/products/categories');
         const cats = await res.json();
         
-        // Populate Tabs
+        // Populate Underline Tabs
         const tabsContainer = document.getElementById('categoryTabs');
         if (tabsContainer) {
-          let html = `<div class="category-tab ${currentCategory === '' ? 'active' : ''}" onclick="setCategory('')">ทั้งหมด</div>`;
+          const totalCount = cats.reduce((sum, c) => sum + Number(c.count || 0), 0);
+          let html = `<button type="button" role="tab" aria-selected="${currentCategory === '' ? 'true' : 'false'}" class="underline-tab ${currentCategory === '' ? 'active' : ''}" onclick="setCategory('')"><span>ทั้งหมด</span><span class="underline-tab-count">${formatNumber(totalCount)}</span></button>`;
           cats.forEach(c => {
-            html += `<div class="category-tab ${currentCategory === c.category ? 'active' : ''}" onclick="setCategory('${escapeHtml(c.category).replace(/'/g, "\\'")}')">${escapeHtml(c.category)} (${c.count})</div>`;
+            const active = currentCategory === c.category;
+            html += `<button type="button" role="tab" aria-selected="${active ? 'true' : 'false'}" class="underline-tab ${active ? 'active' : ''}" onclick="setCategory('${escapeHtml(c.category).replace(/'/g, "\\'")}')"><span>${escapeHtml(c.category)}</span><span class="underline-tab-count">${formatNumber(c.count)}</span></button>`;
           });
           tabsContainer.innerHTML = html;
         }

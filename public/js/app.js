@@ -60,8 +60,8 @@ function updateThemeButtons() {
       ? `<span class="theme-icon">${SVG_MOON}</span><span>โหมดมืด</span>`
       : `<span class="theme-icon">${SVG_SUN}</span><span>โหมดสว่าง</span>`;
   });
-  // Corner toggle button (login/setup/all pages)
-  document.querySelectorAll('.theme-toggle-corner').forEach(btn => {
+  // Corner & sidebar compact theme toggle buttons
+  document.querySelectorAll('.theme-toggle-corner, .btn-sidebar-theme-icon').forEach(btn => {
     btn.innerHTML = isLight ? SVG_MOON : SVG_SUN;
     btn.title = isLight ? 'สลับเป็นโหมดมืด' : 'สลับเป็นโหมดสว่าง';
     btn.setAttribute('aria-label', btn.title);
@@ -665,9 +665,10 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
-// Inject floating theme toggle on all pages
+// Inject floating theme toggle only on standalone pages without a sidebar (login/setup)
 document.addEventListener('DOMContentLoaded', () => {
-  if (!document.querySelector('.theme-toggle-corner')) {
+  const hasSidebar = Boolean(document.querySelector('.sidebar'));
+  if (!hasSidebar && !document.querySelector('.theme-toggle-corner')) {
     const btn = document.createElement('button');
     btn.className = 'theme-toggle-corner';
     btn.onclick = toggleTheme;
@@ -675,6 +676,27 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.appendChild(btn);
   }
   updateThemeButtons();
+});
+
+// Global dropdown close handler (.action-dropdown)
+document.addEventListener('click', (e) => {
+  document.querySelectorAll('.action-dropdown.open').forEach((dd) => {
+    if (!dd.contains(e.target)) {
+      dd.classList.remove('open');
+      const trigger = dd.querySelector('[aria-expanded]');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+  });
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.action-dropdown.open').forEach((dd) => {
+      dd.classList.remove('open');
+      const trigger = dd.querySelector('[aria-expanded]');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    });
+  }
 });
 
 async function loadDbStatusPill() {
@@ -834,11 +856,14 @@ document.addEventListener('DOMContentLoaded', () => {
         : '';
 
       footer.innerHTML = `
-        <${pillTag}${pillHref} class="db-status-pill" id="dbStatusPill" title="สถานะการเชื่อมต่อฐานข้อมูล">
-          <span class="db-pill-dot" aria-hidden="true"></span>
-          <span class="db-pill-text">กำลังตรวจสอบ...</span>
-          ${pillChevron}
-        </${pillTag}>
+        <div class="sidebar-status-row">
+          <${pillTag}${pillHref} class="db-status-pill" id="dbStatusPill" title="สถานะการเชื่อมต่อฐานข้อมูล">
+            <span class="db-pill-dot" aria-hidden="true"></span>
+            <span class="db-pill-text">กำลังตรวจสอบ...</span>
+            ${pillChevron}
+          </${pillTag}>
+          <button type="button" onclick="toggleTheme()" class="btn-sidebar-theme-icon" title="สลับโหมดสี" aria-label="สลับโหมดสี"></button>
+        </div>
         <div class="sidebar-account-row">
           <div class="user-avatar-badge" aria-hidden="true">${escapeHtml(initial)}</div>
           <div class="user-info-text">
@@ -855,6 +880,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
       `;
 
+      updateThemeButtons();
       loadDbStatusPill();
 
       // Inject Admin Menu

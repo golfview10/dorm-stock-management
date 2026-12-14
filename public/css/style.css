@@ -165,48 +165,48 @@ html[data-theme="light"] {
   --accent-info-border: rgba(2, 132, 199, 0.28);
   --info: #0284c7;
 
-  /* Neutrals & Surfaces (Crisp Mint-White & Pure White) */
-  --bg-app: #f7faf8;
-  --bg-primary: #f7faf8;
+  /* Neutrals & Surfaces (Modern SaaS Neutral White-Gray — Shopify + Supabase) */
+  --bg-app: #fafafa;
+  --bg-primary: #fafafa;
   --bg-surface: #ffffff;
   --bg-card: #ffffff;
-  --bg-secondary: #eff6f2;
-  --bg-tertiary: #eff6f2;
-  --bg-surface-hover: #e6f2ec;
-  --bg-subtle: #f2f8f5;
+  --bg-secondary: #f4f4f5;
+  --bg-tertiary: #f4f4f5;
+  --bg-surface-hover: #f4f4f5;
+  --bg-subtle: #f8f8f9;
 
   /* Sidebar */
   --sidebar-bg: #ffffff;
-  --sidebar-border: #dce8e1;
-  --sidebar-text: #3d5a4c;
-  --sidebar-text-hover: #0f241a;
-  --sidebar-item-hover: rgba(5, 150, 105, 0.07);
+  --sidebar-border: #e4e4e7;
+  --sidebar-text: #52525b;
+  --sidebar-text-hover: #18181b;
+  --sidebar-item-hover: #f4f4f5;
   --sidebar-item-active: #059669;
   --sidebar-item-active-text: #ffffff;
 
   /* Borders */
-  --border-color: #dce8e1;
-  --border: #dce8e1;
-  --border-light: #c7ddd1;
-  --border-subtle: #e7f0eb;
+  --border-color: #e4e4e7;
+  --border: #e4e4e7;
+  --border-light: #d4d4d8;
+  --border-subtle: #f0f0f2;
   --border-focus: #059669;
 
-  /* Typography (WCAG AA/AAA Verified on #ffffff & #f7faf8) */
-  --text-primary: #0f241a;
-  --text-secondary: #3d5a4c;
-  --text-muted: #5f7a6d;
+  /* Typography (WCAG AA/AAA Verified on #ffffff & #fafafa) */
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
   --text-accent: #047857;
   --text-success: #15803d;
   --text-warning: #b45309;
   --text-danger: #dc2626;
   --text-info: #0369a1;
 
-  /* Shadows (Soft Mint-Neutral) */
-  --shadow-xs: 0 1px 2px 0 rgba(15, 36, 26, 0.04);
-  --shadow-sm: 0 1px 3px 0 rgba(15, 36, 26, 0.06), 0 1px 2px -1px rgba(15, 36, 26, 0.04);
-  --shadow-md: 0 4px 6px -1px rgba(15, 36, 26, 0.06), 0 2px 4px -2px rgba(15, 36, 26, 0.04);
-  --shadow-lg: 0 10px 15px -3px rgba(15, 36, 26, 0.07), 0 4px 6px -4px rgba(15, 36, 26, 0.03);
-  --shadow-xl: 0 20px 25px -5px rgba(15, 36, 26, 0.09), 0 8px 10px -6px rgba(15, 36, 26, 0.04);
+  /* Shadows (Crisp Neutral Hairline) */
+  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05), 0 1px 3px 0 rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -4px rgba(0, 0, 0, 0.03);
+  --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.09), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
 }
 
 /* --- Theme Transition --- */
@@ -222,23 +222,23 @@ html.theme-transition *::after {
 /* Sidebar */
 [data-theme="light"] .sidebar {
   background: #ffffff;
-  border-right: 1px solid #dce8e1;
-  box-shadow: 2px 0 12px rgba(15, 36, 26, 0.04);
+  border-right: 1px solid #e4e4e7;
+  box-shadow: none;
 }
 
 [data-theme="light"] .sidebar-header {
-  border-bottom: 1px solid #e7f0eb;
+  border-bottom: 1px solid #f0f0f2;
   background: #ffffff;
 }
 
 [data-theme="light"] .brand-title,
 [data-theme="light"] .sidebar-logo .logo-text {
-  color: #0f241a;
+  color: #18181b;
 }
 
 [data-theme="light"] .brand-subtitle,
 [data-theme="light"] .sidebar-logo .logo-sub {
-  color: #5f7a6d;
+  color: #71717a;
 }
 
 [data-theme="light"] .brand-badge {
@@ -2959,4 +2959,361 @@ a.db-status-pill:hover .db-pill-chevron {
   object-fit: cover;
   display: block;
   border-radius: inherit;
+}
+
+/* ============================================
+   Modern SaaS Layout System (Shopify Polaris + Supabase Studio)
+   ============================================ */
+
+/* Sidebar Footer: Status Pill + Integrated Theme Toggle Row */
+.sidebar-status-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sidebar-status-row .db-status-pill {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-sidebar-theme-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-sidebar-theme-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.btn-sidebar-theme-icon:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border-color: var(--border-light);
+}
+
+.btn-sidebar-theme-icon:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Crisp Modern Buttons (White-bordered secondary, Clean Emerald primary) */
+[data-theme="light"] .btn-ghost,
+[data-theme="light"] .btn-secondary {
+  background: #ffffff;
+  color: #18181b;
+  border: 1px solid #d4d4d8;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="light"] .btn-ghost:hover,
+[data-theme="light"] .btn-secondary:hover {
+  background: #f4f4f5;
+  border-color: #a1a1aa;
+  color: #09090b;
+}
+
+[data-theme="light"] .btn-primary {
+  background: #059669;
+  border: 1px solid #047857;
+  color: #ffffff;
+  box-shadow: 0 1px 2px rgba(5, 150, 105, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+[data-theme="light"] .btn-primary:hover {
+  background: #047857;
+  border-color: #065f46;
+}
+
+/* Modern 1-Row Page Header */
+.saas-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.saas-page-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.saas-page-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.saas-page-title {
+  font-size: 1.38rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.saas-page-subtitle {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.saas-page-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Unified Catalog Shell (Shopify Admin Style) */
+.catalog-shell {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  overflow: visible;
+  margin-bottom: 1.25rem;
+}
+
+/* Underline Category Tabs */
+.underline-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--border-color);
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.underline-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.underline-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.78rem 0.72rem;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.underline-tab:hover {
+  color: var(--text-primary);
+}
+
+.underline-tab.active {
+  color: var(--text-accent);
+  font-weight: 600;
+  border-bottom-color: var(--brand-primary);
+}
+
+.underline-tab:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+  border-radius: var(--radius-xs);
+}
+
+.underline-tab-count {
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 0.08rem 0.42rem;
+  border-radius: var(--radius-full);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+}
+
+.underline-tab.active .underline-tab-count {
+  background: var(--brand-primary-light);
+  color: var(--text-accent);
+}
+
+/* Balanced Toolbar Inside Catalog Shell */
+.catalog-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.catalog-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1 1 320px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.catalog-toolbar-left .search-wrapper {
+  flex: 1 1 240px;
+  max-width: 380px;
+  min-width: 180px;
+}
+
+.catalog-toolbar-left .form-select {
+  width: auto;
+  min-width: 155px;
+  max-width: 210px;
+}
+
+.catalog-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.catalog-body {
+  padding: 1rem;
+}
+
+.catalog-body.is-table-view {
+  padding: 0;
+}
+
+.catalog-body.is-table-view .table-container {
+  border: none;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  box-shadow: none;
+}
+
+/* Segmented View Toggle (Refined Neutral Track) */
+[data-theme="light"] .view-toggle {
+  background: #f4f4f5;
+  border: 1px solid #e4e4e7;
+  padding: 2px;
+  border-radius: var(--radius-md);
+  gap: 2px;
+}
+
+[data-theme="light"] .view-toggle-btn {
+  background: transparent;
+  color: #52525b;
+  border-radius: 6px;
+  padding: 0.36rem 0.68rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+[data-theme="light"] .view-toggle-btn:hover {
+  color: #18181b;
+}
+
+[data-theme="light"] .view-toggle-btn.active {
+  background: #ffffff;
+  color: #18181b;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+/* Compact Action Dropdown (e.g. CSV ▾) */
+.action-dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.action-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 180px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 0.35rem;
+  z-index: 60;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.action-dropdown.open .action-dropdown-menu {
+  display: flex;
+}
+
+.action-dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.52rem 0.7rem;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.action-dropdown-item:hover {
+  background: var(--bg-secondary);
+}
+
+.action-dropdown-item svg {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+/* Remove old right clearance padding now that theme toggle lives in sidebar */
+@media (min-width: 769px) {
+  .page-header-clearance {
+    padding-right: 0 !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .saas-page-header {
+    align-items: flex-start;
+  }
+  .saas-page-actions {
+    width: 100%;
+  }
+  .catalog-toolbar-left .search-wrapper {
+    max-width: none;
+  }
 }
