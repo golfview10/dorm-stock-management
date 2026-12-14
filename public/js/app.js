@@ -297,7 +297,10 @@ function logout() {
   localStorage.removeItem('stock_allowed_projects');
   localStorage.removeItem('stock_active_project_id');
   localStorage.removeItem('stock_technician');
-  window.location.href = '/login.html';
+  try {
+    document.documentElement.style.visibility = 'hidden';
+  } catch (_) {}
+  window.location.replace('/login.html');
 }
 
 function closeLogoutConfirmModal() {
@@ -373,24 +376,57 @@ const isMyWithdrawalsPage = window.location.pathname.includes('/my-withdrawals.h
 const token = getToken();
 const currentUser = getUser();
 
-if (!isLoginPage && !token) {
-  window.location.href = '/login.html';
+function enforceAuthGuard() {
+  const liveToken = getToken();
+  const liveUser = getUser();
+
+  if (!isLoginPage && !liveToken) {
+    try { document.documentElement.style.visibility = 'hidden'; } catch (_) {}
+    window.location.replace('/login.html');
+    return false;
+  }
+
+  const setupIncomplete = liveUser && (liveUser.is_setup_complete === 0 || liveUser.is_setup_complete === false);
+  if (setupIncomplete && !isSetupPage && !isLoginPage) {
+    try { document.documentElement.style.visibility = 'hidden'; } catch (_) {}
+    window.location.replace('/setup.html');
+    return false;
+  }
+
+  if (isSetupPage && liveUser && !setupIncomplete) {
+    window.location.replace(liveUser.role === 'technician' ? '/my-withdrawals.html' : '/');
+    return false;
+  }
+
+  // Role routing guard: technicians can only access login, setup, or my-withdrawals
+  if (liveUser && liveUser.role === 'technician' && !isLoginPage && !isSetupPage && !isMyWithdrawalsPage) {
+    try { document.documentElement.style.visibility = 'hidden'; } catch (_) {}
+    window.location.replace('/my-withdrawals.html');
+    return false;
+  }
+
+  return true;
 }
 
-const isSetupIncomplete = currentUser && (currentUser.is_setup_complete === 0 || currentUser.is_setup_complete === false);
+enforceAuthGuard();
 
-if (isSetupIncomplete && !isSetupPage && !isLoginPage) {
-  window.location.href = '/setup.html';
-}
-
-if (isSetupPage && currentUser && !isSetupIncomplete) {
-  window.location.href = currentUser.role === 'technician' ? '/my-withdrawals.html' : '/';
-}
-
-// Role routing guard: technicians can only access login, setup, or my-withdrawals
-if (currentUser && currentUser.role === 'technician' && !isLoginPage && !isSetupPage && !isMyWithdrawalsPage) {
-  window.location.href = '/my-withdrawals.html';
-}
+// Prevent browser Back/Forward cache (bfcache) and multi-tab stale sessions after logout
+window.addEventListener('pageshow', (event) => {
+  if (!enforceAuthGuard()) return;
+  if (event.persisted && !isLoginPage && !getToken()) {
+    try { document.documentElement.style.visibility = 'hidden'; } catch (_) {}
+    window.location.replace('/login.html');
+  }
+});
+window.addEventListener('popstate', enforceAuthGuard);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) enforceAuthGuard();
+});
+window.addEventListener('storage', (e) => {
+  if (!e.key || e.key === 'stock_token' || e.key === 'stock_user') {
+    enforceAuthGuard();
+  }
+});
 
 // Override fetch to always include Authorization + X-Project-Id headers and smart 401/403 handling
 const originalFetch = window.fetch;

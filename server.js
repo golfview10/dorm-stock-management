@@ -63,7 +63,15 @@ app.use('/uploads/products', (req, res, next) => {
   const uploadsDir = getUploadsProductsDir();
   express.static(uploadsDir)(req, res, next);
 });
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(path.join(__dirname, 'public'), {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    }
+  }
+}));
 
 // ============================================
 // Initialize DB before starting
@@ -3464,6 +3472,9 @@ app.get('/api/logs/stats', requireAdmin, resolveProjectContext({ allowAllForAdmi
 // Fallback: serve index.html for SPA-like navigation
 // ============================================
 app.get('*', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
