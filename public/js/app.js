@@ -4,14 +4,23 @@
  */
 
 // ============================================
-// Theme: Dark / Light Mode
+// Theme: Light (Green & White Default) / Dark Mode
 // ============================================
+function syncThemeColorMeta(isLight) {
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) {
+    meta.setAttribute('content', isLight ? '#059669' : '#09130f');
+  }
+}
+
 function initTheme() {
-  const saved = localStorage.getItem('stock_theme');
-  if (saved === 'light') {
-    document.documentElement.setAttribute('data-theme', 'light');
-  } else {
+  const saved = localStorage.getItem('stock_theme') || localStorage.getItem('theme');
+  if (saved === 'dark') {
     document.documentElement.removeAttribute('data-theme');
+    syncThemeColorMeta(false);
+  } else {
+    document.documentElement.setAttribute('data-theme', 'light');
+    syncThemeColorMeta(true);
   }
 }
 
@@ -24,9 +33,13 @@ function toggleTheme() {
   if (isCurrentlyLight) {
     html.removeAttribute('data-theme');
     localStorage.setItem('stock_theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+    syncThemeColorMeta(false);
   } else {
     html.setAttribute('data-theme', 'light');
     localStorage.setItem('stock_theme', 'light');
+    localStorage.setItem('theme', 'light');
+    syncThemeColorMeta(true);
   }
 
   // Update all toggle button icons/text on the page

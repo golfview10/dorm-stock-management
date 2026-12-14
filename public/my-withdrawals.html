@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1120" id="themeColorMeta">
+  <meta name="theme-color" content="#059669" id="themeColorMeta">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="พอร์ทัลช่างซ่อมบำรุง — ประวัติการเบิกและคืนอุปกรณ์">
@@ -32,14 +32,14 @@
       position: sticky;
       top: 0;
       z-index: 90;
-      background: rgba(11, 17, 32, 0.9);
+      background: rgba(9, 19, 15, 0.92);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--border-color);
       padding-top: env(safe-area-inset-top, 0px);
     }
     [data-theme="light"] .portal-top-bar {
-      background: rgba(255, 255, 255, 0.92);
+      background: rgba(255, 255, 255, 0.94);
     }
 
     .portal-top-inner {
@@ -64,7 +64,7 @@
       width: 40px;
       height: 40px;
       border-radius: 12px;
-      background: linear-gradient(135deg, var(--brand-primary), #1d4ed8);
+      background: linear-gradient(135deg, #059669 0%, #0D9488 100%);
       color: #ffffff;
       font-weight: 700;
       font-size: 1rem;
@@ -72,7 +72,8 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
     }
 
     .portal-user-text {
@@ -307,9 +308,9 @@
       background: var(--bg-surface-hover);
     }
     .seg-tab-btn.active {
-      background: var(--brand-primary-hover);
+      background: linear-gradient(135deg, #047857 0%, #0D9488 100%);
       color: #ffffff;
-      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.3);
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.25);
     }
 
     /* Status Filter Pills + Search */
@@ -348,8 +349,8 @@
       color: var(--text-primary);
     }
     .status-pill.active {
-      background: var(--brand-primary-hover);
-      border-color: var(--brand-primary-hover);
+      background: #047857;
+      border-color: #047857;
       color: #ffffff;
     }
     .status-pill-count {
@@ -391,7 +392,7 @@
     }
     .portal-search-input:focus {
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
     }
     .portal-search-clear {
       position: absolute;
@@ -621,14 +622,14 @@
       right: 0;
       bottom: 0;
       z-index: 95;
-      background: rgba(11, 17, 32, 0.94);
+      background: rgba(9, 19, 15, 0.95);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-top: 1px solid var(--border-color);
       padding: 0.65rem 1rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
     }
     [data-theme="light"] .portal-bottom-bar {
-      background: rgba(255, 255, 255, 0.95);
+      background: rgba(255, 255, 255, 0.96);
     }
 
     .portal-bottom-inner {
@@ -664,20 +665,20 @@
     /* Crisp White Barcode Pass Card inside Modal */
     .tech-pass-card {
       background: #ffffff;
-      color: #0f172a;
+      color: #0f241a;
       border-radius: 14px;
       padding: 1.25rem 1rem;
       text-align: center;
-      border: 1px solid #cbd5e1;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+      border: 1px solid #dce8e1;
+      box-shadow: 0 8px 24px rgba(15, 36, 26, 0.12);
     }
     .tech-pass-proj {
       display: inline-block;
       padding: 0.18rem 0.65rem;
       border-radius: 9999px;
-      background: #eff6ff;
-      color: #1d4ed8;
-      border: 1px solid #bfdbfe;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
       font-size: 0.75rem;
       font-weight: 700;
       margin-bottom: 0.5rem;
@@ -685,11 +686,11 @@
     .tech-pass-name {
       font-size: 1.15rem;
       font-weight: 700;
-      color: #0f172a;
+      color: #0f241a;
     }
     .tech-pass-dept {
       font-size: 0.82rem;
-      color: #475569;
+      color: #3d5a4c;
       margin-top: 0.15rem;
     }
     .tech-pass-barcode-wrap {
@@ -697,7 +698,7 @@
       padding: 0.65rem 0.5rem;
       background: #ffffff;
       border-radius: 10px;
-      border: 1px dashed #cbd5e1;
+      border: 1px dashed #c7ddd1;
       display: flex;
       justify-content: center;
       overflow-x: auto;
@@ -713,7 +714,9 @@
   <header class="portal-top-bar">
     <div class="portal-top-inner">
       <div class="portal-user-meta">
-        <div class="portal-avatar" id="techAvatar">T</div>
+        <div class="portal-avatar" id="techAvatar">
+          <img src="/icons/icon-192.png" alt="จัดการสต๊อกหอพัก" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">
+        </div>
         <div class="portal-user-text">
           <div class="portal-user-name" id="techName">กำลังโหลด...</div>
           <div class="portal-user-badges">
@@ -899,7 +902,7 @@
           <div class="tech-pass-barcode-wrap">
             <svg id="techBarcodeSvg"></svg>
           </div>
-          <div style="font-size: 0.74rem; color: #475569; margin-top: 0.4rem;">
+          <div style="font-size: 0.74rem; color: #3d5a4c; margin-top: 0.4rem;">
             ยื่นหน้าจอนี้ให้เจ้าหน้าที่คลังสแกนเมื่อเบิกหรือคืนอุปกรณ์
           </div>
         </div>
@@ -939,7 +942,7 @@
       const meta = document.getElementById('themeColorMeta');
       if (!meta) return;
       const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-      meta.setAttribute('content', isLight ? '#f1f5f9' : '#0b1120');
+      meta.setAttribute('content', isLight ? '#059669' : '#09130f');
     }
 
     // Wrap toggleTheme to keep meta[name="theme-color"] updated
@@ -1028,14 +1031,12 @@
       if (user) {
         const name = user.name || user.username || 'ช่าง';
         document.getElementById('techName').textContent = name;
-        document.getElementById('techAvatar').textContent = name.trim().charAt(0).toUpperCase() || 'T';
       }
       try {
         const techCached = JSON.parse(localStorage.getItem('stock_technician') || 'null');
         if (techCached) {
           if (techCached.name) {
             document.getElementById('techName').textContent = techCached.name;
-            document.getElementById('techAvatar').textContent = techCached.name.trim().charAt(0).toUpperCase();
           }
           if (techCached.emp_code) {
             document.getElementById('techEmpCode').textContent = techCached.emp_code;
@@ -1147,7 +1148,6 @@
 
       if (tech.name) {
         document.getElementById('techName').textContent = tech.name;
-        document.getElementById('techAvatar').textContent = tech.name.trim().charAt(0).toUpperCase() || 'T';
       }
       if (tech.emp_code) {
         document.getElementById('techEmpCode').textContent = tech.emp_code;
@@ -1361,7 +1361,7 @@
             font: 'monospace',
             margin: 8,
             background: '#ffffff',
-            lineColor: '#0f172a'
+            lineColor: '#0f241a'
           });
         } catch (err) {
           console.error('Barcode render error:', err);

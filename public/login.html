@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="เข้าสู่ระบบ - จัดการสต๊อกหอพัก">
-  <meta name="theme-color" content="#2563eb">
+  <meta name="theme-color" content="#059669">
   <link rel="manifest" href="/manifest.json">
   <title>เข้าสู่ระบบ — จัดการสต๊อกหอพัก</title>
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,13 +44,14 @@
     .login-logo .logo-icon {
       width: 48px;
       height: 48px;
-      background: linear-gradient(135deg, var(--brand-primary), #1d4ed8);
+      background: linear-gradient(135deg, #059669 0%, #0D9488 100%);
       border-radius: var(--radius-md);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.5rem;
-      box-shadow: 0 4px 6px rgba(37, 99, 235, 0.2);
+      overflow: hidden;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.24);
     }
     .login-logo .logo-text {
       font-size: 1.5rem;
@@ -82,11 +83,7 @@
     <div class="login-card">
       <div class="login-logo">
         <div class="logo-icon">
-          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-            <line x1="12" y1="22.08" x2="12" y2="12"></line>
-          </svg>
+          <img src="/icons/icon-192.png" alt="จัดการสต๊อกหอพัก" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">
         </div>
         <div>
           <div class="logo-text">จัดการสต๊อกหอพัก</div>
