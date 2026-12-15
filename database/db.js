@@ -138,9 +138,19 @@ async function testOnlineConfig(cfg = {}) {
   if (supabaseUrl && supabaseServiceKey) {
     try {
       const { createClient } = require('@supabase/supabase-js');
-      const client = createClient(supabaseUrl, supabaseServiceKey, {
+      const options = {
         auth: { persistSession: false, autoRefreshToken: false }
-      });
+      };
+      if (typeof globalThis.WebSocket === 'undefined') {
+        options.realtime = {
+          transport: class NoopWebSocket {
+            constructor() {}
+            close() {}
+            send() {}
+          }
+        };
+      }
+      const client = createClient(supabaseUrl, supabaseServiceKey, options);
       const { error } = await client.storage.from(storageBucket).list('', { limit: 1 });
       if (error) {
         storageOk = false;

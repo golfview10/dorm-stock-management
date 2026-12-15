@@ -36,9 +36,19 @@ function getSupabaseClient(cfg) {
   if (cachedClient && cachedKeySignature === sig) {
     return cachedClient;
   }
-  cachedClient = createClient(cfg.supabaseUrl, cfg.supabaseServiceKey, {
+  const options = {
     auth: { persistSession: false, autoRefreshToken: false }
-  });
+  };
+  if (typeof globalThis.WebSocket === 'undefined') {
+    options.realtime = {
+      transport: class NoopWebSocket {
+        constructor() {}
+        close() {}
+        send() {}
+      }
+    };
+  }
+  cachedClient = createClient(cfg.supabaseUrl, cfg.supabaseServiceKey, options);
   cachedKeySignature = sig;
   return cachedClient;
 }
