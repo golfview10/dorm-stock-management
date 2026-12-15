@@ -4,12 +4,12 @@
  */
 
 // ============================================
-// Theme: Light (Green & White Default) / Dark Mode
+// Theme: Light (Modern Minimal Blue & White Default) / Dark Mode
 // ============================================
 function syncThemeColorMeta(isLight) {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', isLight ? '#059669' : '#09130f');
+    meta.setAttribute('content', isLight ? '#2563eb' : '#09090b');
   }
 }
 
