@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS users (
   username TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
   name TEXT NOT NULL,
-  role TEXT DEFAULT 'staff' CHECK (role IN ('admin', 'staff', 'technician')),
+  role TEXT DEFAULT 'staff' CHECK (role IN ('admin', 'staff', 'technician', 'housekeeper')),
   technician_id INTEGER UNIQUE,
   security_question TEXT,
   security_answer TEXT,

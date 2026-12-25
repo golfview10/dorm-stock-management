@@ -386,6 +386,7 @@ window.getTechnicianInfo = getTechnicianInfo;
 const isLoginPage = window.location.pathname.includes('/login.html');
 const isSetupPage = window.location.pathname.includes('/setup.html');
 const isMyWithdrawalsPage = window.location.pathname.includes('/my-withdrawals.html');
+const isHousekeepingPage = window.location.pathname.includes('/housekeeping.html');
 const token = getToken();
 const currentUser = getUser();
 
@@ -407,7 +408,10 @@ function enforceAuthGuard() {
   }
 
   if (isSetupPage && liveUser && !setupIncomplete) {
-    window.location.replace(liveUser.role === 'technician' ? '/my-withdrawals.html' : '/');
+    const dest = liveUser.role === 'technician'
+      ? '/my-withdrawals.html'
+      : (liveUser.role === 'housekeeper' ? '/housekeeping.html' : '/');
+    window.location.replace(dest);
     return false;
   }
 
@@ -415,6 +419,13 @@ function enforceAuthGuard() {
   if (liveUser && liveUser.role === 'technician' && !isLoginPage && !isSetupPage && !isMyWithdrawalsPage) {
     try { document.documentElement.style.visibility = 'hidden'; } catch (_) {}
     window.location.replace('/my-withdrawals.html');
+    return false;
+  }
+
+  // Role routing guard: housekeepers can only access login, setup, or housekeeping
+  if (liveUser && liveUser.role === 'housekeeper' && !isLoginPage && !isSetupPage && !isHousekeepingPage) {
+    try { document.documentElement.style.visibility = 'hidden'; } catch (_) {}
+    window.location.replace('/housekeeping.html');
     return false;
   }
 
@@ -847,7 +858,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const displayName = user.name || user.username || 'User';
       const initial = displayName.trim().charAt(0).toUpperCase();
       const isAdmin = user.role === 'admin';
-      const roleLabel = isAdmin ? 'ผู้ดูแลระบบ' : (user.role === 'technician' ? 'ช่างซ่อมบำรุง' : 'เจ้าหน้าที่');
+      const isHousekeeper = user.role === 'housekeeper';
+      const roleLabel = isAdmin
+        ? 'ผู้ดูแลระบบ'
+        : (user.role === 'technician' ? 'ช่างซ่อมบำรุง' : (isHousekeeper ? 'แม่บ้าน' : 'เจ้าหน้าที่'));
       const roleClass = isAdmin ? 'role-admin' : 'role-staff';
       const pillTag = isAdmin ? 'a' : 'div';
       const pillHref = isAdmin ? ' href="/db-settings.html"' : '';
@@ -978,7 +992,26 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (sidebarNav) {
-        organizeCollapsibleSidebarNav(sidebarNav, isAdmin);
+        if (isHousekeeper) {
+          const brandLink = sidebar.querySelector('.sidebar-brand');
+          if (brandLink) brandLink.setAttribute('href', '/housekeeping.html');
+          sidebarNav.innerHTML = `
+            <div class="nav-section">
+              <div class="nav-section-title">สต๊อกแม่บ้าน</div>
+              <a href="/housekeeping.html" class="nav-item active" id="nav-housekeeping">
+                <svg class="nav-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+                  <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+                  <line x1="9" y1="12" x2="15" y2="12"></line>
+                  <line x1="9" y1="16" x2="13" y2="16"></line>
+                </svg>
+                <span>สต๊อกแม่บ้าน</span>
+              </a>
+            </div>
+          `;
+        } else {
+          organizeCollapsibleSidebarNav(sidebarNav, isAdmin);
+        }
       }
     }
   }

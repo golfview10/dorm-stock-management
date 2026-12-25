@@ -131,7 +131,9 @@
             technician: data.technician
           });
           showToast('ตั้งค่าบัญชีเรียบร้อย ยินดีต้อนรับครับ!', 'success');
-          const targetUrl = (data.user && data.user.role === 'technician') ? '/my-withdrawals.html' : '/';
+          const targetUrl = (data.user && data.user.role === 'technician')
+            ? '/my-withdrawals.html'
+            : (data.user && data.user.role === 'housekeeper' ? '/housekeeping.html' : '/');
           setTimeout(() => {
             window.location.href = targetUrl;
           }, 1200);

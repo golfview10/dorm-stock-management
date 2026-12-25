@@ -166,6 +166,13 @@ function requireWarehouseRole(req, res, next) {
   next();
 }
 
+function requireHousekeepingRole(req, res, next) {
+  if (!req.user || !['admin', 'staff', 'housekeeper'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'ไม่มีสิทธิ์เข้าถึงสต๊อกแม่บ้าน', code: 'HOUSEKEEPING_FORBIDDEN' });
+  }
+  next();
+}
+
 function requireTechnicianRole(req, res, next) {
   if (!req.user || req.user.role !== 'technician') {
     return res.status(403).json({ error: 'เฉพาะบัญชีช่างซ่อมบำรุงเท่านั้น', code: 'TECH_ROLE_REQUIRED' });
@@ -211,7 +218,7 @@ function resolveProjectContext({ allowAllForAdmin = false } = {}) {
         return next();
       }
 
-      if (req.user.role === 'staff') {
+      if (['staff', 'housekeeper'].includes(req.user.role)) {
         const allowed = await queryAll(
           `SELECT p.*
            FROM projects p
@@ -305,7 +312,7 @@ app.get('/api/events', async (req, res) => {
         projectId = 'all';
       } else if (rawProj && !Number.isNaN(parseInt(rawProj, 10))) {
         const parsedId = parseInt(rawProj, 10);
-        if (user.role === 'staff') {
+        if (['staff', 'housekeeper'].includes(user.role)) {
           const allowed = await queryOne(
             'SELECT project_id FROM user_projects WHERE user_id = ? AND project_id = ?',
             [user.id, parsedId]
@@ -557,7 +564,7 @@ async function buildAuthPayload(user) {
       'SELECT * FROM projects WHERE is_active = 1 ORDER BY is_default DESC, id ASC'
     );
     defaultProjectId = allowedProjects.length > 0 ? Number(allowedProjects[0].id) : null;
-  } else if (user.role === 'staff') {
+  } else if (['staff', 'housekeeper'].includes(user.role)) {
     allowedProjects = await queryAll(
       `SELECT p.*
        FROM projects p
@@ -725,7 +732,7 @@ app.post('/api/auth/setup', async (req, res) => {
 // ============================================
 // Projects API (Multi-Project Isolation)
 // ============================================
-app.get('/api/projects/my', requireWarehouseRole, async (req, res) => {
+app.get('/api/projects/my', requireHousekeepingRole, async (req, res) => {
   try {
     let projects = [];
     if (req.user.role === 'admin') {
@@ -2419,7 +2426,7 @@ app.get('/api/users', requireAdmin, async (req, res) => {
 app.post('/api/users', requireAdmin, async (req, res) => {
   try {
     const { username, password, name, role = 'staff', project_ids = [], technician_id = null } = req.body;
-    const cleanRole = ['admin', 'staff', 'technician'].includes(role) ? role : 'staff';
+    const cleanRole = ['admin', 'staff', 'technician', 'housekeeper'].includes(role) ? role : 'staff';
     
     if (!username || !password) {
       return res.status(400).json({ error: 'กรุณากรอกข้อมูลที่จำเป็นให้ครบถ้วน (Username, Password)' });
@@ -2451,7 +2458,7 @@ app.post('/api/users', requireAdmin, async (req, res) => {
       }
     }
 
-    const cleanProjectIds = cleanRole === 'staff' && Array.isArray(project_ids)
+    const cleanProjectIds = ['staff', 'housekeeper'].includes(cleanRole) && Array.isArray(project_ids)
       ? Array.from(new Set(project_ids.map((id) => parseInt(id, 10)).filter((n) => !Number.isNaN(n))))
       : [];
 
@@ -2501,7 +2508,7 @@ app.put('/api/users/:id', requireAdmin, async (req, res) => {
       return res.status(404).json({ error: 'ไม่พบผู้ใช้งาน' });
     }
 
-    const nextRole = role && ['admin', 'staff', 'technician'].includes(role) ? role : user.role;
+    const nextRole = role && ['admin', 'staff', 'technician', 'housekeeper'].includes(role) ? role : user.role;
     let nextTechId = user.technician_id || null;
 
     if (nextRole === 'technician') {
@@ -2523,8 +2530,8 @@ app.put('/api/users/:id', requireAdmin, async (req, res) => {
       nextTechId = null;
     }
 
-    const shouldUpdateProjects = Array.isArray(project_ids) || nextRole !== 'staff';
-    const cleanProjectIds = nextRole === 'staff' && Array.isArray(project_ids)
+    const shouldUpdateProjects = Array.isArray(project_ids) || !['staff', 'housekeeper'].includes(nextRole);
+    const cleanProjectIds = ['staff', 'housekeeper'].includes(nextRole) && Array.isArray(project_ids)
       ? Array.from(new Set(project_ids.map((id) => parseInt(id, 10)).filter((n) => !Number.isNaN(n))))
       : [];
 
@@ -2548,7 +2555,7 @@ app.put('/api/users/:id', requireAdmin, async (req, res) => {
 
       if (shouldUpdateProjects) {
         await txRunSql('DELETE FROM user_projects WHERE user_id = ?', [userId]);
-        if (nextRole === 'staff') {
+        if (['staff', 'housekeeper'].includes(nextRole)) {
           for (const pid of cleanProjectIds) {
             await txRunSql('INSERT INTO user_projects (user_id, project_id) VALUES (?, ?)', [userId, pid]);
           }
@@ -3559,7 +3566,7 @@ async function getHousekeepingDailyData(projectId, dateStr) {
 }
 
 // GET /api/housekeeping/daily — Daily stock sheet with opening/in/out/closing
-app.get('/api/housekeeping/daily', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+app.get('/api/housekeeping/daily', requireHousekeepingRole, resolveProjectContext(), async (req, res) => {
   try {
     const dateStr = req.query.date ? String(req.query.date).trim() : getThailandTodayStr();
     if (!isValidIsoDate(dateStr)) {
@@ -3581,7 +3588,7 @@ app.get('/api/housekeeping/daily', requireWarehouseRole, resolveProjectContext()
 });
 
 // PUT /api/housekeeping/daily — Save single or batch daily entries
-app.put('/api/housekeeping/daily', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+app.put('/api/housekeeping/daily', requireHousekeepingRole, resolveProjectContext(), async (req, res) => {
   try {
     const body = req.body || {};
     const dateStr = body.date ? String(body.date).trim() : getThailandTodayStr();
@@ -3680,7 +3687,7 @@ app.put('/api/housekeeping/daily', requireWarehouseRole, resolveProjectContext()
 });
 
 // POST /api/housekeeping/items — Add a new housekeeping item
-app.post('/api/housekeeping/items', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+app.post('/api/housekeeping/items', requireHousekeepingRole, resolveProjectContext(), async (req, res) => {
   try {
     const { code, name, unit = '', initial_balance = 0, sort_order } = req.body || {};
     const cleanCode = String(code || '').trim();
@@ -3754,7 +3761,7 @@ app.post('/api/housekeeping/items', requireWarehouseRole, resolveProjectContext(
 });
 
 // PUT /api/housekeeping/items/:id — Update housekeeping item
-app.put('/api/housekeeping/items/:id', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+app.put('/api/housekeeping/items/:id', requireHousekeepingRole, resolveProjectContext(), async (req, res) => {
   try {
     const itemId = parseInt(req.params.id, 10);
     const existing = await queryOne(
@@ -3821,7 +3828,7 @@ app.put('/api/housekeeping/items/:id', requireWarehouseRole, resolveProjectConte
 });
 
 // DELETE /api/housekeeping/items/:id — Soft-delete housekeeping item
-app.delete('/api/housekeeping/items/:id', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+app.delete('/api/housekeeping/items/:id', requireHousekeepingRole, resolveProjectContext(), async (req, res) => {
   try {
     const itemId = parseInt(req.params.id, 10);
     const existing = await queryOne(
@@ -3861,7 +3868,7 @@ app.delete('/api/housekeeping/items/:id', requireWarehouseRole, resolveProjectCo
 });
 
 // POST /api/housekeeping/copy-items — Copy item list from another accessible project
-app.post('/api/housekeeping/copy-items', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+app.post('/api/housekeeping/copy-items', requireHousekeepingRole, resolveProjectContext(), async (req, res) => {
   try {
     const { source_project_id, reset_balance } = req.body || {};
     const sourceProjId = parseInt(source_project_id, 10);
@@ -3957,7 +3964,7 @@ app.post('/api/housekeeping/copy-items', requireWarehouseRole, resolveProjectCon
 });
 
 // GET /api/housekeeping/export — Export daily stock sheet as UTF-8 BOM CSV
-app.get('/api/housekeeping/export', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+app.get('/api/housekeeping/export', requireHousekeepingRole, resolveProjectContext(), async (req, res) => {
   try {
     const dateStr = req.query.date ? String(req.query.date).trim() : getThailandTodayStr();
     if (!isValidIsoDate(dateStr)) {

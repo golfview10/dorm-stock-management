@@ -251,7 +251,7 @@ function runLegacyMigrations() {
     const userTableSql = getTableSql('users');
     const needsUserRebuild =
       !hasTechId ||
-      (/CHECK\s*\(/i.test(userTableSql) && !/'technician'/i.test(userTableSql));
+      (/CHECK\s*\(/i.test(userTableSql) && (!/'technician'/i.test(userTableSql) || !/'housekeeper'/i.test(userTableSql)));
 
     if (needsUserRebuild) {
       db.run('PRAGMA foreign_keys = OFF');
@@ -263,7 +263,7 @@ function runLegacyMigrations() {
             username TEXT UNIQUE NOT NULL,
             password_hash TEXT NOT NULL,
             name TEXT NOT NULL,
-            role TEXT DEFAULT 'staff' CHECK (role IN ('admin', 'staff', 'technician')),
+            role TEXT DEFAULT 'staff' CHECK (role IN ('admin', 'staff', 'technician', 'housekeeper')),
             technician_id INTEGER UNIQUE,
             security_question TEXT,
             security_answer TEXT,

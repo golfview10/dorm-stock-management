@@ -195,7 +195,9 @@
           const needsSetup = data.user && (data.user.is_setup_complete === 0 || data.user.is_setup_complete === false);
           const targetUrl = needsSetup
             ? '/setup.html'
-            : (data.user && data.user.role === 'technician' ? '/my-withdrawals.html' : '/');
+            : (data.user && data.user.role === 'technician'
+              ? '/my-withdrawals.html'
+              : (data.user && data.user.role === 'housekeeper' ? '/housekeeping.html' : '/'));
           setTimeout(() => {
             window.location.href = targetUrl;
           }, 400);

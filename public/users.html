@@ -37,6 +37,11 @@
       color: var(--text-warning);
       border-color: var(--accent-warning-border);
     }
+    .role-housekeeper {
+      background: var(--accent-info-light);
+      color: var(--text-info);
+      border-color: var(--accent-info-border);
+    }
     .proj-chip {
       display: inline-flex;
       align-items: center;
@@ -288,6 +293,7 @@
             <label class="form-label">ระดับสิทธิ์ (Role) <span class="text-danger">*</span></label>
             <select class="form-select" id="role" required onchange="onRoleChange()">
               <option value="staff">Staff (พนักงานคลัง)</option>
+              <option value="housekeeper">Housekeeper (แม่บ้าน — เฉพาะสต๊อกแม่บ้าน)</option>
               <option value="technician">Technician (ช่างซ่อมบำรุง — พอร์ทัลมือถือ)</option>
               <option value="admin">Admin (ผู้ดูแลระบบ)</option>
             </select>
@@ -296,7 +302,7 @@
           <div class="form-group" id="staffProjectsGroup" style="display: none;">
             <label class="form-label">โครงการที่รับผิดชอบ (เลือกได้หลายโครงการ)</label>
             <div class="project-checkbox-grid" id="projectCheckboxes"></div>
-            <small class="text-muted">เจ้าหน้าที่คลังจะเห็นและจัดการสต๊อกได้เฉพาะโครงการที่กำหนด</small>
+            <small class="text-muted">พนักงานคลังและแม่บ้านจะเห็นและจัดการข้อมูลได้เฉพาะโครงการที่กำหนด</small>
           </div>
 
           <div class="form-group" id="technicianLinkGroup" style="display: none;">
@@ -455,6 +461,7 @@
         let roleBadge = '<span class="role-badge role-staff">Staff</span>';
         if (u.role === 'admin') roleBadge = '<span class="role-badge role-admin">Admin</span>';
         else if (u.role === 'technician') roleBadge = '<span class="role-badge role-technician">Technician</span>';
+        else if (u.role === 'housekeeper') roleBadge = '<span class="role-badge role-housekeeper">แม่บ้าน (Housekeeper)</span>';
 
         const statusBadge = u.is_active
           ? '<span class="badge badge-success">ปกติ</span>'
@@ -521,7 +528,7 @@
 
     function onRoleChange() {
       const role = document.getElementById('role').value;
-      document.getElementById('staffProjectsGroup').style.display = role === 'staff' ? 'block' : 'none';
+      document.getElementById('staffProjectsGroup').style.display = ['staff', 'housekeeper'].includes(role) ? 'block' : 'none';
       document.getElementById('technicianLinkGroup').style.display = role === 'technician' ? 'block' : 'none';
       document.getElementById('adminRoleNote').style.display = role === 'admin' ? 'block' : 'none';
       document.getElementById('technicianId').required = (role === 'technician');
@@ -675,7 +682,7 @@
         }
       }
 
-      if (role === 'staff') {
+      if (['staff', 'housekeeper'].includes(role)) {
         const checked = Array.from(document.querySelectorAll('input[name="userProjectIds"]:checked'))
           .map(el => parseInt(el.value, 10))
           .filter(n => !Number.isNaN(n));
