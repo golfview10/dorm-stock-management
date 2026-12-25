@@ -952,6 +952,31 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
+      // Inject Housekeeping Daily Stock link into main warehouse nav on all pages
+      if (sidebarNav && !sidebarNav.querySelector('#nav-housekeeping')) {
+        const firstSection = sidebarNav.querySelector('.nav-section');
+        if (firstSection) {
+          const isHousekeepingPage = window.location.pathname.includes('housekeeping.html');
+          const hkLinkHtml = `
+            <a href="/housekeeping.html" class="nav-item ${isHousekeepingPage ? 'active' : ''}" id="nav-housekeeping">
+              <svg class="nav-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+                <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+                <line x1="9" y1="12" x2="15" y2="12"></line>
+                <line x1="9" y1="16" x2="13" y2="16"></line>
+              </svg>
+              <span>สต๊อกแม่บ้าน</span>
+            </a>
+          `;
+          const navProductsEl = firstSection.querySelector('#nav-products');
+          if (navProductsEl) {
+            navProductsEl.insertAdjacentHTML('afterend', hkLinkHtml);
+          } else {
+            firstSection.insertAdjacentHTML('beforeend', hkLinkHtml);
+          }
+        }
+      }
+
       if (sidebarNav) {
         organizeCollapsibleSidebarNav(sidebarNav, isAdmin);
       }
@@ -990,7 +1015,7 @@ function organizeCollapsibleSidebarNav(sidebarNav, isAdmin) {
     if (el.id) byId.set(el.id, el);
   });
 
-  const mainIds = ['nav-dashboard', 'nav-withdraw', 'nav-stock-in', 'nav-products'];
+  const mainIds = ['nav-dashboard', 'nav-withdraw', 'nav-stock-in', 'nav-products', 'nav-housekeeping'];
   const toolIds = ['nav-barcode', 'nav-technicians', 'nav-reports'];
   const adminIds = ['nav-projects', 'nav-users', 'nav-logs', 'nav-db-settings'];
   const assigned = new Set();

@@ -130,6 +130,38 @@ function runLegacyMigrations() {
       FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE SET NULL,
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
     );
+
+    CREATE TABLE IF NOT EXISTS housekeeping_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0,
+      code TEXT NOT NULL,
+      name TEXT NOT NULL,
+      unit TEXT NOT NULL DEFAULT '',
+      initial_balance INTEGER NOT NULL DEFAULT 0,
+      is_active BOOLEAN NOT NULL DEFAULT 1,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (project_id, code),
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS housekeeping_daily_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL,
+      item_id INTEGER NOT NULL,
+      log_date TEXT NOT NULL,
+      qty_in INTEGER NOT NULL DEFAULT 0,
+      qty_out INTEGER NOT NULL DEFAULT 0,
+      note TEXT NOT NULL DEFAULT '',
+      updated_by INTEGER,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE (item_id, log_date),
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+      FOREIGN KEY (item_id) REFERENCES housekeeping_items(id) ON DELETE CASCADE,
+      FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
+    );
   `);
 
   // Seed default project MAIN (id=1)
@@ -348,6 +380,10 @@ function runLegacyMigrations() {
       CREATE INDEX IF NOT EXISTS idx_shared_images_hash ON shared_product_images(content_hash) WHERE content_hash IS NOT NULL;
       CREATE INDEX IF NOT EXISTS idx_shared_images_code ON shared_product_images(match_code) WHERE match_code IS NOT NULL;
       CREATE INDEX IF NOT EXISTS idx_shared_images_name ON shared_product_images(match_name) WHERE match_name IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_hk_items_project_order ON housekeeping_items(project_id, is_active, sort_order, id);
+      CREATE INDEX IF NOT EXISTS idx_hk_logs_project_date ON housekeeping_daily_logs(project_id, log_date);
+      CREATE INDEX IF NOT EXISTS idx_hk_logs_item_date ON housekeeping_daily_logs(item_id, log_date);
+      CREATE INDEX IF NOT EXISTS idx_hk_logs_updated_by ON housekeeping_daily_logs(updated_by) WHERE updated_by IS NOT NULL;
     `);
   } catch (e) {
     console.error('Migration error (indexes):', e);

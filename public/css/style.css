@@ -3317,3 +3317,396 @@ a.db-status-pill:hover .db-pill-chevron {
     max-width: none;
   }
 }
+
+/* ============================================
+   Housekeeping Daily Stock (สต๊อกแม่บ้าน)
+   Modern Minimal Blue & White + A4 Print Sheet
+   ============================================ */
+.hk-date-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.hk-date-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hk-date-input {
+  height: 36px;
+  padding: 0 0.65rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hk-date-input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-color: var(--brand-primary);
+}
+
+.hk-date-thai {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 0 0.35rem;
+}
+
+.hk-date-controls-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.hk-search-input {
+  height: 36px;
+  min-width: 190px;
+  padding: 0 0.75rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.84rem;
+}
+
+.hk-search-input:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+  border-color: var(--brand-primary);
+}
+
+.hk-save-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  height: 30px;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-full);
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.hk-save-status.is-saved {
+  background: var(--accent-success-light);
+  border-color: var(--accent-success-border);
+  color: var(--text-success);
+}
+
+.hk-save-status.is-saving {
+  background: var(--brand-primary-light);
+  border-color: var(--brand-primary-border);
+  color: var(--text-accent);
+}
+
+.hk-save-status.is-error {
+  background: var(--accent-danger-light);
+  border-color: var(--accent-danger-border);
+  color: var(--text-danger);
+}
+
+.hk-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.hk-summary-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+  box-shadow: var(--shadow-xs);
+}
+
+.hk-summary-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 0.25rem;
+}
+
+.hk-summary-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.hk-summary-card.is-in .hk-summary-value {
+  color: var(--text-success);
+}
+
+.hk-summary-card.is-out .hk-summary-value {
+  color: var(--text-accent);
+}
+
+.hk-table-wrap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+  overflow-x: auto;
+  overflow-y: visible;
+}
+
+.hk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hk-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: left;
+  padding: 0.65rem 0.6rem;
+  border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+.hk-table thead th.hk-num-col,
+.hk-table tbody td.hk-num-col {
+  text-align: center;
+}
+
+.hk-table tbody td {
+  padding: 0.45rem 0.55rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  vertical-align: middle;
+}
+
+.hk-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.hk-table tbody tr:hover {
+  background: var(--bg-subtle);
+}
+
+.hk-table tbody tr.hk-row-has-in {
+  background: rgba(22, 163, 74, 0.05);
+}
+
+.hk-table tbody tr.hk-row-has-out {
+  background: rgba(37, 99, 235, 0.05);
+}
+
+.hk-table tbody tr.hk-row-warn {
+  background: rgba(217, 119, 6, 0.10);
+}
+
+.hk-opening-cell {
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+  min-width: 64px;
+}
+
+.hk-num-input {
+  width: 72px;
+  height: 32px;
+  padding: 0 0.45rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hk-num-input:hover {
+  border-color: var(--border-light);
+}
+
+.hk-num-input:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--brand-primary-light);
+}
+
+.hk-row-warn .hk-closing-input {
+  border-color: var(--accent-warning);
+  box-shadow: 0 0 0 2px var(--accent-warning-light);
+}
+
+.hk-out-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 26px;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  border: 1px solid transparent;
+}
+
+.hk-out-badge.has-out {
+  background: var(--brand-primary-light);
+  border-color: var(--brand-primary-border);
+  color: var(--text-accent);
+}
+
+.hk-note-input {
+  width: 100%;
+  min-width: 150px;
+  height: 32px;
+  padding: 0 0.55rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hk-note-input:hover {
+  border-color: var(--border-light);
+}
+
+.hk-note-input:focus {
+  outline: none;
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 3px var(--brand-primary-light);
+}
+
+.hk-col-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.hk-print-header {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .hk-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .sidebar,
+  .sidebar-overlay,
+  .mobile-toggle,
+  .saas-page-header,
+  .saas-page-actions,
+  .hk-date-bar,
+  .hk-summary-strip,
+  .hk-col-actions,
+  .toast-container {
+    display: none !important;
+  }
+  .main-content {
+    margin-left: 0 !important;
+    padding: 0 !important;
+    min-height: auto !important;
+  }
+  .hk-print-header {
+    display: block !important;
+    background: #2563eb !important;
+    color: #ffffff !important;
+    padding: 8px 14px;
+    margin-bottom: 8px;
+    border-radius: 4px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .hk-print-header h2 {
+    margin: 0;
+    font-size: 14pt;
+    font-weight: 700;
+    color: #ffffff !important;
+  }
+  .hk-print-header p {
+    margin: 2px 0 0;
+    font-size: 9.5pt;
+    color: #eff6ff !important;
+  }
+  .hk-table-wrap {
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  .hk-table {
+    font-size: 9pt !important;
+    border: 1px solid #18181b !important;
+  }
+  .hk-table thead th {
+    position: static !important;
+    background: #eff6ff !important;
+    color: #18181b !important;
+    border: 1px solid #18181b !important;
+    padding: 4px 6px !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .hk-table tbody td {
+    border: 1px solid #18181b !important;
+    color: #000000 !important;
+    padding: 3px 5px !important;
+    background: #ffffff !important;
+  }
+  .hk-num-input,
+  .hk-note-input {
+    border: none !important;
+    background: transparent !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    height: auto !important;
+    padding: 0 !important;
+    font-size: 9pt !important;
+  }
+  .hk-out-badge {
+    border: none !important;
+    background: transparent !important;
+    color: #000000 !important;
+    height: auto !important;
+    padding: 0 !important;
+  }
+}

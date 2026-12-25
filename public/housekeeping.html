@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="ตารางสต๊อกวัสดุอุปกรณ์แม่บ้านรายวัน">
+  <title>สต๊อกแม่บ้าน — จัดการสต๊อกหอพัก</title>
+  <meta name="theme-color" content="#2563eb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="จัดการสต๊อกหอพัก">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .hk-search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .hk-search-box svg {
+      position: absolute;
+      left: 0.65rem;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .hk-search-box .hk-search-input {
+      padding-left: 2rem;
+    }
+    .hk-code-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-accent);
+      background: var(--brand-primary-light);
+      border: 1px solid var(--brand-primary-border);
+      padding: 0.14rem 0.45rem;
+      border-radius: var(--radius-xs);
+      white-space: nowrap;
+    }
+    .hk-empty-state {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 3rem 1.5rem;
+      text-align: center;
+    }
+    .hk-empty-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+      margin-top: 1.15rem;
+    }
+    .hk-row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    .hk-row-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-xs);
+    }
+    @media (max-width: 768px) {
+      .hk-search-box {
+        flex: 1 1 100%;
+      }
+      .hk-search-box .hk-search-input {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <button class="mobile-toggle" onclick="toggleSidebar()" id="mobileToggle" aria-label="เปิดเมนู">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </button>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-brand">
+          <div class="brand-icon-wrapper">
+            <img src="/icons/icon-192.png" alt="จัดการสต๊อกหอพัก" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;">
+          </div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>จัดการสต๊อกหอพัก</span>
+              <span class="brand-badge">PRO</span>
+            </div>
+            <div class="brand-subtitle">ระบบจัดการคลังสินค้า</div>
+          </div>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">เมนูหลัก</div>
+          <a href="/" class="nav-item" id="nav-dashboard">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            </svg>
+            <span>แดชบอร์ด</span>
+          </a>
+          <a href="/withdraw.html" class="nav-item" id="nav-withdraw">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <span>เบิกสินค้า (POS)</span>
+          </a>
+          <a href="/stock-in.html" class="nav-item" id="nav-stock-in">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>รับเข้า / คืนสต๊อก</span>
+          </a>
+          <a href="/products.html" class="nav-item" id="nav-products">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m7.5 4.27 9 5.15"></path>
+              <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+              <path d="m3.3 7 8.7 5 8.7-5"></path>
+              <path d="M12 22V12"></path>
+            </svg>
+            <span>รายการสินค้า</span>
+          </a>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">เครื่องมือ</div>
+          <a href="/barcode.html" class="nav-item" id="nav-barcode">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5v14"></path>
+              <path d="M8 5v14"></path>
+              <path d="M12 5v14"></path>
+              <path d="M17 5v14"></path>
+              <path d="M21 5v14"></path>
+            </svg>
+            <span>พิมพ์บาร์โค้ด</span>
+          </a>
+          <a href="/technicians.html" class="nav-item" id="nav-technicians">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span>จัดการช่าง</span>
+          </a>
+          <a href="/reports.html" class="nav-item" id="nav-reports">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+            <span>รายงาน</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer" id="sidebarFooter"></div>
+    </aside>
+
+    <main class="main-content">
+      <!-- Print-Only Formal Header -->
+      <div class="hk-print-header" id="hkPrintHeader">
+        <h2 id="hkPrintTitle">ตารางสต๊อกวัสดุอุปกรณ์แม่บ้าน</h2>
+        <p id="hkPrintSub">ประจำวันที่ -</p>
+      </div>
+
+      <!-- Modern 1-Row Page Header -->
+      <header class="saas-page-header">
+        <div class="saas-page-header-left">
+          <div class="saas-page-title-row">
+            <h1 class="saas-page-title">สต๊อกแม่บ้าน</h1>
+            <div id="activeProjectHeaderBadge"></div>
+          </div>
+          <p class="saas-page-subtitle">บันทึกสต๊อกวัสดุอุปกรณ์แม่บ้านรายวัน (ยกยอดคงเหลือจากเมื่อวานอัตโนมัติ)</p>
+        </div>
+        <div class="saas-page-actions">
+          <button type="button" class="btn btn-ghost" onclick="window.print()" title="พิมพ์ตารางขนาด A4">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            <span>พิมพ์ตาราง (A4)</span>
+          </button>
+          <button type="button" class="btn btn-ghost" onclick="exportHousekeepingCsv()" title="ส่งออกตารางเป็นไฟล์ CSV">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>ส่งออก CSV</span>
+          </button>
+          <button type="button" class="btn btn-ghost" onclick="openCopyItemsModal()" title="คัดลอกรายการวัสดุแม่บ้านจากโครงการอื่น">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>คัดลอกรายการ</span>
+          </button>
+          <button type="button" class="btn btn-primary" onclick="openAddItemModal()">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>เพิ่มรายการ</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Date Navigator & Save Bar -->
+      <section class="hk-date-bar" aria-label="ตัวเลือกวันที่และการค้นหา">
+        <div class="hk-date-nav">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="shiftDate(-1)" title="วันก่อนหน้า">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+            <span>เมื่อวาน</span>
+          </button>
+          <input type="date" id="hkDatePicker" class="hk-date-input" aria-label="เลือกวันที่">
+          <span class="hk-date-thai" id="hkThaiDateLabel">-</span>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="shiftDate(1)" title="วันถัดไป">
+            <span>วันถัดไป</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="goToday()">วันนี้</button>
+        </div>
+        <div class="hk-date-controls-right">
+          <div class="hk-search-box">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="search" class="hk-search-input" id="hkSearchInput" placeholder="ค้นหารหัส / ชื่อสินค้า..." oninput="renderTable()">
+          </div>
+          <span class="hk-save-status" id="hkSaveStatus">พร้อมใช้งาน</span>
+          <button type="button" class="btn btn-primary btn-sm" id="btnSaveAll" onclick="saveAllDirtyRows()">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+            <span>บันทึกทั้งหมด</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 4 Compact KPI Mini-Cards -->
+      <section class="hk-summary-strip" aria-label="สรุปยอดประจำวัน">
+        <div class="hk-summary-card">
+          <div class="hk-summary-label">รายการทั้งหมด</div>
+          <div class="hk-summary-value" id="sumTotalItems">0</div>
+        </div>
+        <div class="hk-summary-card is-in">
+          <div class="hk-summary-label">รับเข้าวันนี้</div>
+          <div class="hk-summary-value" id="sumTotalIn">0</div>
+        </div>
+        <div class="hk-summary-card is-out">
+          <div class="hk-summary-label">เบิกออกวันนี้</div>
+          <div class="hk-summary-value" id="sumTotalOut">0</div>
+        </div>
+        <div class="hk-summary-card">
+          <div class="hk-summary-label">คงเหลือรวม</div>
+          <div class="hk-summary-value" id="sumTotalClosing">0</div>
+        </div>
+      </section>
+
+      <!-- Main Table or Empty State Container -->
+      <section id="hkContentArea">
+        <div class="loading-overlay">
+          <div class="loading-spinner"></div>
+          <span>กำลังโหลดตารางสต๊อกแม่บ้าน...</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Add/Edit Housekeeping Item Modal -->
+  <div class="modal-overlay hidden" id="itemModal">
+    <div class="modal" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="itemModalTitle">เพิ่มรายการสต๊อกแม่บ้าน</h3>
+        <button type="button" class="modal-close" onclick="closeItemModal()" aria-label="ปิด">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="itemForm" onsubmit="return handleItemSubmit(event)">
+          <input type="hidden" id="editItemId">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem;">
+            <div class="form-group">
+              <label class="form-label" for="itemCode">รหัสสินค้า *</label>
+              <input type="text" class="form-input" id="itemCode" required placeholder="เช่น LA006">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="itemUnit">หน่วย</label>
+              <input type="text" class="form-input" id="itemUnit" placeholder="เช่น ลัง, แกลลอน, อัน">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="itemName">รายการสินค้า *</label>
+            <input type="text" class="form-input" id="itemName" required placeholder="ชื่อรายการวัสดุแม่บ้าน">
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="itemInitialBalance">ยอดตั้งต้น (ยกมาเริ่มต้น)</label>
+              <input type="number" class="form-input" id="itemInitialBalance" min="0" value="0">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="itemSortOrder">ลำดับการแสดงผล</label>
+              <input type="number" class="form-input" id="itemSortOrder" min="0" placeholder="อัตโนมัติ">
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeItemModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" id="btnSaveItem" onclick="document.getElementById('itemForm').requestSubmit()">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Copy Items From Project Modal -->
+  <div class="modal-overlay hidden" id="copyItemsModal">
+    <div class="modal" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title">คัดลอกรายการวัสดุแม่บ้าน</h3>
+        <button type="button" class="modal-close" onclick="closeCopyItemsModal()" aria-label="ปิด">&times;</button>
+      </div>
+      <div class="modal-body">
+        <form id="copyItemsForm" onsubmit="return handleCopyItemsSubmit(event)">
+          <div class="form-group">
+            <label class="form-label" for="copySourceProject">เลือกโครงการต้นทาง *</label>
+            <select class="form-select" id="copySourceProject" required>
+              <option value="">-- กำลังโหลดโครงการ --</option>
+            </select>
+          </div>
+          <label style="display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.75rem 0.9rem; border-radius: var(--radius-sm); background: var(--bg-secondary); border: 1px solid var(--border-color); cursor: pointer;">
+            <input type="checkbox" id="copyResetBalance" checked style="margin-top: 3px;">
+            <div>
+              <div style="font-size: 0.86rem; font-weight: 600; color: var(--text-primary);">รีเซ็ตยอดยกมาเริ่มต้นเป็น 0</div>
+              <div style="font-size: 0.78rem; color: var(--text-muted);">แนะนำเมื่อขึ้นโครงการใหม่ (ข้ามรหัสสินค้าที่มีอยู่แล้วในโครงการนี้โดยอัตโนมัติ)</div>
+            </div>
+          </label>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeCopyItemsModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" id="btnCopyItemsSubmit" onclick="document.getElementById('copyItemsForm').requestSubmit()">คัดลอกรายการ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Item Confirmation Modal -->
+  <div class="modal-overlay hidden" id="deleteItemModal">
+    <div class="modal" style="max-width: 420px;">
+      <div class="modal-header" style="border-bottom-color: var(--accent-danger-border);">
+        <h3 class="modal-title text-danger">ยืนยันการลบรายการ</h3>
+        <button type="button" class="modal-close" onclick="closeDeleteItemModal()" aria-label="ปิด">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="deleteItemId">
+        <p style="font-size: 0.92rem; color: var(--text-primary); margin-bottom: 0.75rem;">คุณต้องการลบรายการนี้ออกจากตารางสต๊อกแม่บ้านหรือไม่?</p>
+        <div style="padding: 0.75rem 0.9rem; border-radius: var(--radius-sm); background: var(--accent-danger-light); border: 1px solid var(--accent-danger-border);">
+          <div style="font-weight: 700; color: var(--text-danger);" id="deleteItemName">-</div>
+          <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;" id="deleteItemCode">-</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" onclick="closeDeleteItemModal()">ยกเลิก</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDeleteItem" onclick="executeDeleteItem()">ยืนยันการลบ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/app.js"></script>
+  <script>
+    const SVG_CHECK = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+    const SVG_EDIT = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>';
+    const SVG_TRASH = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>';
+    const SVG_CLIPBOARD = '<svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect><path d="M9 14l2 2 4-4"></path></svg>';
+
+    let currentDate = getBangkokTodayYmd();
+    let rows = [];
+    const rowsById = new Map();
+    const rowTimers = new Map();
+    const dirtyIds = new Set();
+    let lastWarnToastAt = 0;
+    let lastLocalSaveAt = 0;
+    let sseDisconnect = null;
+
+    function getBangkokTodayYmd() {
+      return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    }
+
+    function formatThaiFullDate(ymd) {
+      if (!ymd) return '-';
+      const d = new Date(`${ymd}T00:00:00+07:00`);
+      if (Number.isNaN(d.getTime())) return ymd;
+      const text = d.toLocaleDateString('th-TH', {
+        timeZone: 'Asia/Bangkok',
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      return ymd === getBangkokTodayYmd() ? `${text} · วันนี้` : text;
+    }
+
+    function formatThaiShortDate(ymd) {
+      if (!ymd) return '-';
+      const parts = ymd.split('-');
+      if (parts.length !== 3) return ymd;
+      const beYear = String((parseInt(parts[0], 10) + 543) % 100).padStart(2, '0');
+      return `${parts[2]}/${parts[1]}/${beYear}`;
+    }
+
+    function setSaveStatus(state, text) {
+      const el = document.getElementById('hkSaveStatus');
+      if (!el) return;
+      el.classList.remove('is-saving', 'is-saved', 'is-error');
+      if (state === 'saving') {
+        el.classList.add('is-saving');
+        el.textContent = text || 'กำลังบันทึก...';
+      } else if (state === 'saved') {
+        el.classList.add('is-saved');
+        el.innerHTML = `${SVG_CHECK} <span>${escapeHtml(text || 'บันทึกแล้ว')}</span>`;
+      } else if (state === 'error') {
+        el.classList.add('is-error');
+        el.textContent = text || 'บันทึกไม่สำเร็จ';
+      } else {
+        el.textContent = text || 'พร้อมใช้งาน';
+      }
+    }
+
+    function updateDateHeaderUI() {
+      const picker = document.getElementById('hkDatePicker');
+      if (picker) picker.value = currentDate;
+      const label = document.getElementById('hkThaiDateLabel');
+      if (label) label.textContent = formatThaiFullDate(currentDate);
+
+      const proj = typeof getActiveProject === 'function' ? getActiveProject() : null;
+      const projName = proj ? `${proj.code ? `${proj.code} — ` : ''}${proj.name || ''}` : '';
+      const printTitle = document.getElementById('hkPrintTitle');
+      const printSub = document.getElementById('hkPrintSub');
+      if (printTitle) {
+        printTitle.textContent = projName
+          ? `ตารางสต๊อกวัสดุอุปกรณ์แม่บ้าน (${projName})`
+          : 'ตารางสต๊อกวัสดุอุปกรณ์แม่บ้าน';
+      }
+      if (printSub) {
+        printSub.textContent = `ประจำวันที่ ${formatThaiFullDate(currentDate)}`;
+      }
+    }
+
+    function shiftDate(deltaDays) {
+      flushPendingBeforeNav(() => {
+        const d = new Date(`${currentDate}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + deltaDays);
+        currentDate = d.toISOString().slice(0, 10);
+        updateDateHeaderUI();
+        loadDailyStock();
+      });
+    }
+
+    function goToday() {
+      flushPendingBeforeNav(() => {
+        currentDate = getBangkokTodayYmd();
+        updateDateHeaderUI();
+        loadDailyStock();
+      });
+    }
+
+    async function flushPendingBeforeNav(nextFn) {
+      if (dirtyIds.size > 0) {
+        await saveAllDirtyRows(true);
+      }
+      nextFn();
+    }
+
+    async function loadDailyStock(silent = false) {
+      updateDateHeaderUI();
+      if (!silent) {
+        document.getElementById('hkContentArea').innerHTML = `
+          <div class="loading-overlay">
+            <div class="loading-spinner"></div>
+            <span>กำลังโหลดตารางสต๊อกแม่บ้าน...</span>
+          </div>
+        `;
+      }
+
+      try {
+        const res = await fetch(`/api/housekeeping/daily?date=${encodeURIComponent(currentDate)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'โหลดข้อมูลไม่สำเร็จ');
+        }
+
+        rows = (data.items || []).map(item => {
+          const opening = Number(item.opening_balance) || 0;
+          const qtyIn = Number(item.qty_in) || 0;
+          const qtyOut = Number(item.qty_out) || 0;
+          const closing = Number(item.closing_balance ?? (opening + qtyIn - qtyOut));
+          return {
+            id: item.id,
+            sort_order: item.sort_order ?? 0,
+            code: item.code || '',
+            name: item.name || '',
+            unit: item.unit || '',
+            initial_balance: Number(item.initial_balance) || 0,
+            opening_balance: opening,
+            qty_in: qtyIn,
+            qty_out: qtyOut,
+            closing_balance: closing,
+            note: item.note || '',
+            warn: closing > (opening + qtyIn)
+          };
+        });
+
+        rowsById.clear();
+        rows.forEach(r => rowsById.set(r.id, r));
+        dirtyIds.clear();
+        rowTimers.forEach(t => clearTimeout(t));
+        rowTimers.clear();
+
+        renderSummary();
+        renderTable();
+        setSaveStatus('idle', 'พร้อมใช้งาน');
+      } catch (err) {
+        console.error('loadDailyStock error:', err);
+        document.getElementById('hkContentArea').innerHTML = `
+          <div class="hk-empty-state">
+            <div class="empty-state-title text-danger">เกิดข้อผิดพลาดในการโหลดข้อมูล</div>
+            <div class="empty-state-desc">${escapeHtml(err.message)}</div>
+          </div>
+        `;
+      }
+    }
+
+    function renderSummary() {
+      let totalIn = 0;
+      let totalOut = 0;
+      let totalClosing = 0;
+      rows.forEach(r => {
+        totalIn += Number(r.qty_in) || 0;
+        totalOut += Number(r.qty_out) || 0;
+        totalClosing += Number(r.closing_balance) || 0;
+      });
+      document.getElementById('sumTotalItems').textContent = formatNumber(rows.length);
+      document.getElementById('sumTotalIn').textContent = formatNumber(totalIn);
+      document.getElementById('sumTotalOut').textContent = formatNumber(totalOut);
+      document.getElementById('sumTotalClosing').textContent = formatNumber(totalClosing);
+    }
+
+    function renderTable() {
+      const area = document.getElementById('hkContentArea');
+      if (rows.length === 0) {
+        area.innerHTML = `
+          <div class="hk-empty-state">
+            <div class="empty-state-icon">${SVG_CLIPBOARD}</div>
+            <div class="empty-state-title">ยังไม่มีรายการสต๊อกแม่บ้านในโครงการนี้</div>
+            <div class="empty-state-desc">เพิ่มรายการวัสดุอุปกรณ์แม่บ้านใหม่ หรือคัดลอกชุดรายการมาตรฐานจากโครงการอื่นได้ทันที</div>
+            <div class="hk-empty-actions">
+              <button type="button" class="btn btn-primary" onclick="openAddItemModal()">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span>เพิ่มรายการแรก</span>
+              </button>
+              <button type="button" class="btn btn-ghost" onclick="openCopyItemsModal()">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                <span>คัดลอก 30 รายการจากโครงการอื่น</span>
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const q = (document.getElementById('hkSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = q
+        ? rows.filter(r => r.code.toLowerCase().includes(q) || r.name.toLowerCase().includes(q))
+        : rows;
+
+      if (filtered.length === 0) {
+        area.innerHTML = `
+          <div class="hk-empty-state">
+            <div class="empty-state-title">ไม่พบรายการที่ค้นหา</div>
+            <div class="empty-state-desc">ลองล้างคำค้นหาเพื่อดูรายการทั้งหมด</div>
+          </div>
+        `;
+        return;
+      }
+
+      const shortDate = formatThaiShortDate(currentDate);
+      const tbodyHtml = filtered.map((r, idx) => {
+        const rowCls = getRowStateClasses(r);
+        const dateDisplay = (r.qty_in > 0 || r.qty_out > 0) ? shortDate : '-';
+        const outBadgeCls = r.qty_out > 0 ? 'hk-out-badge has-out' : 'hk-out-badge';
+        return `
+          <tr id="hk-row-${r.id}" class="${rowCls}" data-item-id="${r.id}">
+            <td class="hk-num-col text-muted">${idx + 1}</td>
+            <td style="font-weight: 600; min-width: 170px;">${escapeHtml(r.name)}</td>
+            <td><span class="hk-code-pill">${escapeHtml(r.code)}</span></td>
+            <td class="hk-num-col text-secondary">${escapeHtml(r.unit || '-')}</td>
+            <td class="hk-opening-cell">${formatNumber(r.opening_balance)}</td>
+            <td class="hk-num-col">
+              <input type="number" min="0" step="1" class="hk-num-input hk-in-input"
+                     data-item-id="${r.id}" data-col="in"
+                     value="${r.qty_in}"
+                     oninput="onInChange(${r.id}, this.value)"
+                     onblur="onRowBlur(${r.id})"
+                     onkeydown="handleGridKeydown(event, 'in', ${r.id})"
+                     aria-label="รับเข้า ${escapeHtml(r.name)}">
+            </td>
+            <td class="hk-num-col">
+              <span class="${outBadgeCls}" id="hk-out-${r.id}">${formatNumber(r.qty_out)}</span>
+            </td>
+            <td class="hk-num-col">
+              <input type="number" min="0" step="1" class="hk-num-input hk-closing-input"
+                     data-item-id="${r.id}" data-col="closing"
+                     value="${r.closing_balance}"
+                     oninput="onClosingChange(${r.id}, this.value)"
+                     onblur="onRowBlur(${r.id})"
+                     onkeydown="handleGridKeydown(event, 'closing', ${r.id})"
+                     aria-label="คงเหลือ ${escapeHtml(r.name)}">
+            </td>
+            <td class="hk-num-col text-muted" id="hk-date-${r.id}" style="white-space: nowrap;">${dateDisplay}</td>
+            <td>
+              <input type="text" class="hk-note-input"
+                     data-item-id="${r.id}" data-col="note"
+                     maxlength="250"
+                     value="${escapeHtml(r.note)}"
+                     placeholder="ระบุผู้เบิก / หมายเหตุ..."
+                     oninput="onNoteChange(${r.id}, this.value)"
+                     onblur="onRowBlur(${r.id})"
+                     onkeydown="handleGridKeydown(event, 'note', ${r.id})"
+                     aria-label="ผู้เบิกหรือหมายเหตุ ${escapeHtml(r.name)}">
+            </td>
+            <td class="hk-col-actions">
+              <div class="hk-row-actions">
+                <button type="button" class="btn btn-ghost btn-sm hk-row-btn" onclick="openEditItemModal(${r.id})" title="แก้ไขรายการ" aria-label="แก้ไขรายการ">${SVG_EDIT}</button>
+                <button type="button" class="btn btn-ghost btn-sm hk-row-btn text-danger" onclick="openDeleteItemModal(${r.id})" title="ลบรายการ" aria-label="ลบรายการ">${SVG_TRASH}</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      area.innerHTML = `
+        <div class="hk-table-wrap">
+          <table class="hk-table">
+            <thead>
+              <tr>
+                <th class="hk-num-col" style="width: 54px;">ลำดับ</th>
+                <th>รายการสินค้า</th>
+                <th style="width: 110px;">รหัสสินค้า</th>
+                <th class="hk-num-col" style="width: 85px;">หน่วย</th>
+                <th class="hk-num-col" style="width: 90px;">ยอดยกมา</th>
+                <th class="hk-num-col" style="width: 95px;">รับเข้า</th>
+                <th class="hk-num-col" style="width: 95px;">เบิกออก</th>
+                <th class="hk-num-col" style="width: 95px;">คงเหลือ</th>
+                <th class="hk-num-col" style="width: 90px;">วันที่เบิก</th>
+                <th style="min-width: 185px;">ผู้เบิก / หมายเหตุ</th>
+                <th class="hk-col-actions" style="width: 84px;">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="hkTableBody">
+              ${tbodyHtml}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function getRowStateClasses(r) {
+      const classes = [];
+      if (r.qty_in > 0) classes.push('hk-row-has-in');
+      if (r.qty_out > 0) classes.push('hk-row-has-out');
+      if (r.warn) classes.push('hk-row-warn');
+      return classes.join(' ');
+    }
+
+    function syncRowDOM(r) {
+      const tr = document.getElementById(`hk-row-${r.id}`);
+      if (tr) {
+        tr.className = getRowStateClasses(r);
+      }
+      const outEl = document.getElementById(`hk-out-${r.id}`);
+      if (outEl) {
+        outEl.textContent = formatNumber(r.qty_out);
+        outEl.className = r.qty_out > 0 ? 'hk-out-badge has-out' : 'hk-out-badge';
+      }
+      const dateEl = document.getElementById(`hk-date-${r.id}`);
+      if (dateEl) {
+        dateEl.textContent = (r.qty_in > 0 || r.qty_out > 0) ? formatThaiShortDate(currentDate) : '-';
+      }
+      renderSummary();
+    }
+
+    function onInChange(itemId, rawVal) {
+      const r = rowsById.get(itemId);
+      if (!r) return;
+      const oldIn = r.qty_in;
+      const newIn = Math.max(0, parseInt(rawVal, 10) || 0);
+      r.qty_in = newIn;
+
+      // Shift closing_balance by (newIn - oldIn) so qty_out stays stable
+      r.closing_balance = Math.max(0, r.closing_balance + (newIn - oldIn));
+      const closingInput = document.querySelector(`.hk-closing-input[data-item-id="${itemId}"]`);
+      if (closingInput) {
+        closingInput.value = r.closing_balance;
+      }
+
+      const maxAvailable = r.opening_balance + r.qty_in;
+      if (r.closing_balance > maxAvailable) {
+        r.qty_out = 0;
+        r.warn = true;
+      } else {
+        r.qty_out = maxAvailable - r.closing_balance;
+        r.warn = false;
+      }
+
+      syncRowDOM(r);
+      scheduleRowSave(itemId);
+    }
+
+    function onClosingChange(itemId, rawVal) {
+      const r = rowsById.get(itemId);
+      if (!r) return;
+      const closingVal = Math.max(0, parseInt(rawVal, 10) || 0);
+      r.closing_balance = closingVal;
+
+      const maxAvailable = r.opening_balance + r.qty_in;
+      if (closingVal > maxAvailable) {
+        r.qty_out = 0;
+        r.warn = true;
+        const now = Date.now();
+        if (now - lastWarnToastAt > 2500) {
+          lastWarnToastAt = now;
+          showToast('ยอดคงเหลือมากกว่า (ยอดยกมา + รับเข้า) กรุณากรอกช่องรับเข้าเพิ่ม', 'warning', 4000);
+        }
+      } else {
+        r.qty_out = maxAvailable - closingVal;
+        r.warn = false;
+      }
+
+      syncRowDOM(r);
+      scheduleRowSave(itemId);
+    }
+
+    function onNoteChange(itemId, val) {
+      const r = rowsById.get(itemId);
+      if (!r) return;
+      r.note = String(val || '').slice(0, 250);
+      scheduleRowSave(itemId);
+    }
+
+    function scheduleRowSave(itemId) {
+      dirtyIds.add(itemId);
+      setSaveStatus('saving', 'รอการบันทึก...');
+      if (rowTimers.has(itemId)) {
+        clearTimeout(rowTimers.get(itemId));
+      }
+      const timer = setTimeout(() => {
+        rowTimers.delete(itemId);
+        saveRows([itemId]);
+      }, 600);
+      rowTimers.set(itemId, timer);
+    }
+
+    function onRowBlur(itemId) {
+      if (rowTimers.has(itemId)) {
+        clearTimeout(rowTimers.get(itemId));
+        rowTimers.delete(itemId);
+        saveRows([itemId]);
+      }
+    }
+
+    async function saveRows(itemIds, silent = false) {
+      const entries = [];
+      itemIds.forEach(id => {
+        const r = rowsById.get(id);
+        if (!r) return;
+        entries.push({
+          item_id: r.id,
+          qty_in: r.qty_in,
+          closing_balance: r.closing_balance,
+          qty_out: r.qty_out,
+          note: r.note
+        });
+      });
+      if (entries.length === 0) return;
+
+      setSaveStatus('saving', 'กำลังบันทึก...');
+      try {
+        lastLocalSaveAt = Date.now();
+        const res = await fetch('/api/housekeeping/daily', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date: currentDate, entries })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'บันทึกไม่สำเร็จ');
+        }
+        itemIds.forEach(id => dirtyIds.delete(id));
+        if (dirtyIds.size === 0) {
+          setSaveStatus('saved', 'บันทึกแล้ว');
+        }
+      } catch (err) {
+        console.error('saveRows error:', err);
+        setSaveStatus('error', 'บันทึกไม่สำเร็จ');
+        if (!silent) showToast(err.message || 'บันทึกข้อมูลไม่สำเร็จ', 'error');
+      }
+    }
+
+    async function saveAllDirtyRows(silent = false) {
+      rowTimers.forEach(t => clearTimeout(t));
+      rowTimers.clear();
+      const ids = dirtyIds.size > 0 ? Array.from(dirtyIds) : rows.map(r => r.id);
+      if (ids.length === 0) return;
+      await saveRows(ids, silent);
+      if (!silent && dirtyIds.size === 0) {
+        showToast('บันทึกสต๊อกแม่บ้านเรียบร้อยแล้ว', 'success', 2200);
+      }
+    }
+
+    function handleGridKeydown(e, col, itemId) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const inputs = Array.from(document.querySelectorAll(`#hkTableBody [data-col="${col}"]`));
+      const idx = inputs.findIndex(el => Number(el.dataset.itemId) === itemId);
+      if (idx >= 0 && idx + 1 < inputs.length) {
+        const next = inputs[idx + 1];
+        next.focus();
+        if (typeof next.select === 'function') next.select();
+      } else {
+        e.target.blur();
+      }
+    }
+
+    async function exportHousekeepingCsv() {
+      try {
+        const res = await fetch(`/api/housekeeping/export?date=${encodeURIComponent(currentDate)}`);
+        if (!res.ok) {
+          let errMsg = 'ส่งออก CSV ไม่สำเร็จ';
+          try {
+            const j = await res.json();
+            if (j.error) errMsg = j.error;
+          } catch (_) {}
+          showToast(errMsg, 'error');
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `housekeeping-stock-${currentDate}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('ส่งออกไฟล์ CSV เรียบร้อยแล้ว', 'success');
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาดในการส่งออก: ' + err.message, 'error');
+      }
+    }
+
+    // Add / Edit Item Modal
+    function openAddItemModal() {
+      document.getElementById('itemModalTitle').textContent = 'เพิ่มรายการสต๊อกแม่บ้าน';
+      document.getElementById('editItemId').value = '';
+      document.getElementById('itemCode').value = '';
+      document.getElementById('itemUnit').value = '';
+      document.getElementById('itemName').value = '';
+      document.getElementById('itemInitialBalance').value = 0;
+      document.getElementById('itemSortOrder').value = '';
+      document.getElementById('itemModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('itemCode').focus(), 50);
+    }
+
+    function openEditItemModal(id) {
+      const r = rowsById.get(id);
+      if (!r) return;
+      document.getElementById('itemModalTitle').textContent = 'แก้ไขรายการสต๊อกแม่บ้าน';
+      document.getElementById('editItemId').value = r.id;
+      document.getElementById('itemCode').value = r.code;
+      document.getElementById('itemUnit').value = r.unit;
+      document.getElementById('itemName').value = r.name;
+      document.getElementById('itemInitialBalance').value = r.initial_balance;
+      document.getElementById('itemSortOrder').value = r.sort_order;
+      document.getElementById('itemModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('itemName').focus(), 50);
+    }
+
+    function closeItemModal() {
+      document.getElementById('itemModal').classList.add('hidden');
+    }
+
+    async function handleItemSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById('editItemId').value;
+      const sortRaw = document.getElementById('itemSortOrder').value.trim();
+      const payload = {
+        code: document.getElementById('itemCode').value.trim(),
+        name: document.getElementById('itemName').value.trim(),
+        unit: document.getElementById('itemUnit').value.trim(),
+        initial_balance: Math.max(0, parseInt(document.getElementById('itemInitialBalance').value, 10) || 0)
+      };
+      if (sortRaw !== '') {
+        payload.sort_order = Math.max(0, parseInt(sortRaw, 10) || 0);
+      }
+
+      const btn = document.getElementById('btnSaveItem');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      try {
+        const res = await fetch(id ? `/api/housekeeping/items/${id}` : '/api/housekeeping/items', {
+          method: id ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'บันทึกรายการไม่สำเร็จ', 'error');
+          return;
+        }
+        showToast(id ? 'แก้ไขรายการสำเร็จ' : 'เพิ่มรายการสำเร็จ', 'success');
+        closeItemModal();
+        loadDailyStock(true);
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    }
+
+    // Delete Item Modal
+    function openDeleteItemModal(id) {
+      const r = rowsById.get(id);
+      if (!r) return;
+      document.getElementById('deleteItemId').value = r.id;
+      document.getElementById('deleteItemName').textContent = r.name;
+      document.getElementById('deleteItemCode').textContent = `รหัส: ${r.code}${r.unit ? ` • หน่วย: ${r.unit}` : ''}`;
+      document.getElementById('deleteItemModal').classList.remove('hidden');
+    }
+
+    function closeDeleteItemModal() {
+      document.getElementById('deleteItemModal').classList.add('hidden');
+    }
+
+    async function executeDeleteItem() {
+      const id = document.getElementById('deleteItemId').value;
+      if (!id) return;
+      const btn = document.getElementById('btnConfirmDeleteItem');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'กำลังลบ...';
+
+      try {
+        const res = await fetch(`/api/housekeeping/items/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'ลบรายการไม่สำเร็จ', 'error');
+          return;
+        }
+        showToast('ลบรายการเรียบร้อยแล้ว', 'success');
+        closeDeleteItemModal();
+        loadDailyStock(true);
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    }
+
+    // Copy Items Modal
+    async function openCopyItemsModal() {
+      const sel = document.getElementById('copySourceProject');
+      const btn = document.getElementById('btnCopyItemsSubmit');
+      document.getElementById('copyResetBalance').checked = true;
+      sel.innerHTML = '<option value="">-- กำลังโหลดโครงการ --</option>';
+      btn.disabled = true;
+      document.getElementById('copyItemsModal').classList.remove('hidden');
+
+      try {
+        const res = await fetch('/api/projects/my');
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (Array.isArray(data.projects) ? data.projects : []);
+        const activeId = typeof getActiveProjectId === 'function' ? Number(getActiveProjectId()) : null;
+        const others = list.filter(p => Number(p.id) !== activeId);
+
+        if (others.length === 0) {
+          sel.innerHTML = '<option value="">ไม่มีโครงการอื่นให้คัดลอก</option>';
+          btn.disabled = true;
+        } else {
+          sel.innerHTML = others.map(p => `<option value="${p.id}">${escapeHtml(p.code)} — ${escapeHtml(p.name)}</option>`).join('');
+          btn.disabled = false;
+        }
+      } catch (err) {
+        sel.innerHTML = '<option value="">โหลดรายชื่อโครงการไม่สำเร็จ</option>';
+      }
+    }
+
+    function closeCopyItemsModal() {
+      document.getElementById('copyItemsModal').classList.add('hidden');
+    }
+
+    async function handleCopyItemsSubmit(e) {
+      e.preventDefault();
+      const sourceId = parseInt(document.getElementById('copySourceProject').value, 10);
+      if (!sourceId) return;
+      const resetBalance = document.getElementById('copyResetBalance').checked;
+
+      const btn = document.getElementById('btnCopyItemsSubmit');
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'กำลังคัดลอก...';
+
+      try {
+        const res = await fetch('/api/housekeeping/copy-items', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ source_project_id: sourceId, reset_balance: resetBalance })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showToast(data.error || 'คัดลอกรายการไม่สำเร็จ', 'error');
+          return;
+        }
+        showToast(`คัดลอกสำเร็จ ${formatNumber(data.copied || 0)} รายการ (ข้ามซ้ำ ${formatNumber(data.skipped || 0)})`, 'success', 4500);
+        closeCopyItemsModal();
+        loadDailyStock(true);
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = prevText;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (typeof injectActiveProjectBadge === 'function') {
+        injectActiveProjectBadge('#activeProjectHeaderBadge');
+      }
+
+      const picker = document.getElementById('hkDatePicker');
+      if (picker) {
+        picker.value = currentDate;
+        picker.addEventListener('change', (e) => {
+          const val = e.target.value;
+          if (!val) return;
+          flushPendingBeforeNav(() => {
+            currentDate = val;
+            updateDateHeaderUI();
+            loadDailyStock();
+          });
+        });
+      }
+
+      loadDailyStock();
+
+      if (typeof window.connectRealtimeEvents === 'function') {
+        sseDisconnect = window.connectRealtimeEvents((ev) => {
+          if (!ev || ev.type !== 'housekeeping_changed') return;
+          // Avoid disrupting active typing or echoing our own recent save
+          if (Date.now() - lastLocalSaveAt < 1800) return;
+          if (dirtyIds.size > 0) return;
+          const activeEl = document.activeElement;
+          const tbody = document.getElementById('hkTableBody');
+          if (activeEl && tbody && tbody.contains(activeEl)) return;
+          loadDailyStock(true);
+        });
+      }
+    });
+
+    window.addEventListener('beforeunload', () => {
+      if (typeof sseDisconnect === 'function') sseDisconnect();
+    });
+  </script>
+</body>
+</html>

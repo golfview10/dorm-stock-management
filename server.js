@@ -3469,6 +3469,532 @@ app.get('/api/logs/stats', requireAdmin, resolveProjectContext({ allowAllForAdmi
 });
 
 // ============================================
+// Housekeeping Daily Stock API (สต๊อกแม่บ้าน — Project-Scoped)
+// ============================================
+
+function getThailandTodayStr() {
+  return new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function isValidIsoDate(str) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(String(str || ''));
+}
+
+async function getHousekeepingDailyData(projectId, dateStr) {
+  const itemsRaw = await queryAll(
+    'SELECT * FROM housekeeping_items WHERE project_id = ? AND is_active = ? ORDER BY sort_order ASC, id ASC',
+    [projectId, true]
+  );
+
+  const priorRows = await queryAll(
+    `SELECT item_id, COALESCE(SUM(qty_in - qty_out), 0) AS prior_delta
+     FROM housekeeping_daily_logs
+     WHERE project_id = ? AND log_date < ?
+     GROUP BY item_id`,
+    [projectId, dateStr]
+  );
+
+  const dayRows = await queryAll(
+    `SELECT item_id, qty_in, qty_out, note, updated_at
+     FROM housekeeping_daily_logs
+     WHERE project_id = ? AND log_date = ?`,
+    [projectId, dateStr]
+  );
+
+  const priorMap = new Map(priorRows.map((r) => [Number(r.item_id), Number(r.prior_delta || 0)]));
+  const dayMap = new Map(dayRows.map((r) => [Number(r.item_id), r]));
+
+  let totalOpening = 0;
+  let totalIn = 0;
+  let totalOut = 0;
+  let totalClosing = 0;
+  let activeRows = 0;
+
+  const items = itemsRaw.map((item) => {
+    const idNum = Number(item.id);
+    const priorDelta = priorMap.get(idNum) || 0;
+    const dayLog = dayMap.get(idNum) || null;
+    const openingBalance = Number(item.initial_balance || 0) + priorDelta;
+    const qtyIn = Number(dayLog ? dayLog.qty_in : 0) || 0;
+    const qtyOut = Number(dayLog ? dayLog.qty_out : 0) || 0;
+    const closingBalance = openingBalance + qtyIn - qtyOut;
+    const note = dayLog && dayLog.note ? String(dayLog.note) : '';
+    const hasActivity = qtyIn > 0 || qtyOut > 0 || Boolean(note.trim());
+
+    totalOpening += openingBalance;
+    totalIn += qtyIn;
+    totalOut += qtyOut;
+    totalClosing += closingBalance;
+    if (hasActivity) activeRows++;
+
+    return {
+      id: idNum,
+      project_id: Number(item.project_id),
+      sort_order: Number(item.sort_order || 0),
+      code: item.code,
+      name: item.name,
+      unit: item.unit || '',
+      initial_balance: Number(item.initial_balance || 0),
+      opening_balance: openingBalance,
+      qty_in: qtyIn,
+      qty_out: qtyOut,
+      closing_balance: closingBalance,
+      note,
+      has_activity: hasActivity,
+      updated_at: dayLog ? dayLog.updated_at : item.updated_at
+    };
+  });
+
+  return {
+    items,
+    summary: {
+      total_items: items.length,
+      total_opening: totalOpening,
+      total_in: totalIn,
+      total_out: totalOut,
+      total_closing: totalClosing,
+      active_rows: activeRows
+    }
+  };
+}
+
+// GET /api/housekeeping/daily — Daily stock sheet with opening/in/out/closing
+app.get('/api/housekeeping/daily', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+  try {
+    const dateStr = req.query.date ? String(req.query.date).trim() : getThailandTodayStr();
+    if (!isValidIsoDate(dateStr)) {
+      return res.status(400).json({ error: 'รูปแบบวันที่ไม่ถูกต้อง (ต้องเป็น YYYY-MM-DD)' });
+    }
+
+    const { items, summary } = await getHousekeepingDailyData(req.projectId, dateStr);
+
+    res.json({
+      date: dateStr,
+      project_id: req.projectId,
+      project: req.project ? { id: Number(req.project.id), code: req.project.code, name: req.project.name } : null,
+      items,
+      summary
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT /api/housekeeping/daily — Save single or batch daily entries
+app.put('/api/housekeeping/daily', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+  try {
+    const body = req.body || {};
+    const dateStr = body.date ? String(body.date).trim() : getThailandTodayStr();
+    if (!isValidIsoDate(dateStr)) {
+      return res.status(400).json({ error: 'รูปแบบวันที่ไม่ถูกต้อง (ต้องเป็น YYYY-MM-DD)' });
+    }
+
+    let entries = [];
+    if (Array.isArray(body.entries)) {
+      entries = body.entries;
+    } else if (body.item_id !== undefined && body.item_id !== null) {
+      entries = [body];
+    } else {
+      return res.status(400).json({ error: 'กรุณาระบุรายการที่ต้องการบันทึก (entries หรือ item_id)' });
+    }
+
+    if (entries.length === 0) {
+      return res.json({ ok: true, date: dateStr, updated_count: 0 });
+    }
+
+    const updatedCount = await runTransaction(async ({ queryOne: txQueryOne, exec: txExec }) => {
+      let count = 0;
+
+      for (const entry of entries) {
+        const itemId = parseInt(entry.item_id, 10);
+        if (Number.isNaN(itemId)) {
+          const err = new Error('รหัสรายการสินค้า (item_id) ไม่ถูกต้อง');
+          err.statusCode = 400;
+          throw err;
+        }
+
+        const item = await txQueryOne(
+          'SELECT id, initial_balance FROM housekeeping_items WHERE id = ? AND project_id = ? AND is_active = ?',
+          [itemId, req.projectId, true]
+        );
+        if (!item) {
+          const err = new Error(`ไม่พบรายการสต๊อกแม่บ้าน ID: ${itemId} ในโครงการนี้`);
+          err.statusCode = 404;
+          throw err;
+        }
+
+        const priorRow = await txQueryOne(
+          `SELECT COALESCE(SUM(qty_in - qty_out), 0) AS prior_delta
+           FROM housekeeping_daily_logs
+           WHERE project_id = ? AND item_id = ? AND log_date < ?`,
+          [req.projectId, itemId, dateStr]
+        );
+
+        const openingBalance = Number(item.initial_balance || 0) + Number(priorRow ? priorRow.prior_delta : 0);
+        const qtyIn = Math.max(0, parseInt(entry.qty_in, 10) || 0);
+
+        let qtyOut;
+        if (entry.closing_balance !== undefined && entry.closing_balance !== null && String(entry.closing_balance).trim() !== '') {
+          const closingVal = Math.max(0, parseInt(entry.closing_balance, 10) || 0);
+          qtyOut = Math.max(0, (openingBalance + qtyIn) - closingVal);
+        } else {
+          qtyOut = Math.max(0, parseInt(entry.qty_out, 10) || 0);
+        }
+
+        const noteText = String(entry.note || '').trim().slice(0, 250);
+
+        if (qtyIn === 0 && qtyOut === 0 && !noteText) {
+          await txExec(
+            'DELETE FROM housekeeping_daily_logs WHERE item_id = ? AND log_date = ?',
+            [itemId, dateStr]
+          );
+        } else {
+          await txExec(
+            `INSERT INTO housekeeping_daily_logs (project_id, item_id, log_date, qty_in, qty_out, note, updated_by, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+             ON CONFLICT (item_id, log_date) DO UPDATE SET
+               qty_in = excluded.qty_in,
+               qty_out = excluded.qty_out,
+               note = excluded.note,
+               updated_by = excluded.updated_by,
+               updated_at = CURRENT_TIMESTAMP`,
+            [req.projectId, itemId, dateStr, qtyIn, qtyOut, noteText, req.user.id]
+          );
+        }
+        count++;
+      }
+
+      return count;
+    });
+
+    broadcastRealtimeEvent({
+      type: 'housekeeping_changed',
+      projectId: req.projectId,
+      meta: { date: dateStr, updated_count: updatedCount }
+    });
+
+    res.json({ ok: true, date: dateStr, updated_count: updatedCount });
+  } catch (err) {
+    res.status(err.statusCode || 500).json({ error: err.message });
+  }
+});
+
+// POST /api/housekeeping/items — Add a new housekeeping item
+app.post('/api/housekeeping/items', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+  try {
+    const { code, name, unit = '', initial_balance = 0, sort_order } = req.body || {};
+    const cleanCode = String(code || '').trim();
+    const cleanName = String(name || '').trim();
+    const cleanUnit = String(unit || '').trim();
+    const initBal = parseInt(initial_balance, 10) || 0;
+
+    if (!cleanCode || !cleanName) {
+      return res.status(400).json({ error: 'กรุณาระบุรหัสสินค้าและชื่อรายการสินค้า' });
+    }
+
+    const existing = await queryOne(
+      'SELECT * FROM housekeeping_items WHERE project_id = ? AND LOWER(code) = LOWER(?)',
+      [req.projectId, cleanCode]
+    );
+
+    let nextSortOrder;
+    if (sort_order !== undefined && sort_order !== null && String(sort_order).trim() !== '' && !Number.isNaN(parseInt(sort_order, 10))) {
+      nextSortOrder = parseInt(sort_order, 10);
+    } else {
+      const maxRow = await queryOne(
+        'SELECT COALESCE(MAX(sort_order), 0) AS max_sort FROM housekeeping_items WHERE project_id = ?',
+        [req.projectId]
+      );
+      nextSortOrder = Number(maxRow ? maxRow.max_sort : 0) + 1;
+    }
+
+    let item;
+    if (existing) {
+      if (existing.is_active) {
+        return res.status(409).json({ error: `รหัสสินค้า "${cleanCode}" มีอยู่แล้วในสต๊อกแม่บ้านของโครงการนี้` });
+      }
+      // Reactivate previously soft-deleted item with same code
+      await runSql(
+        `UPDATE housekeeping_items
+         SET code = ?, name = ?, unit = ?, initial_balance = ?, sort_order = ?, is_active = ?, updated_at = CURRENT_TIMESTAMP
+         WHERE id = ? AND project_id = ?`,
+        [cleanCode, cleanName, cleanUnit, initBal, nextSortOrder, true, existing.id, req.projectId]
+      );
+      item = await queryOne('SELECT * FROM housekeeping_items WHERE id = ?', [existing.id]);
+    } else {
+      const ins = await runSql(
+        `INSERT INTO housekeeping_items (project_id, sort_order, code, name, unit, initial_balance, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [req.projectId, nextSortOrder, cleanCode, cleanName, cleanUnit, initBal, true]
+      );
+      item = await queryOne('SELECT * FROM housekeeping_items WHERE id = ?', [ins.lastId]);
+    }
+
+    await logActivity({
+      userId: req.user.id,
+      username: req.user.username,
+      projectId: req.projectId,
+      action: 'CREATE_HK_ITEM',
+      actionType: 'สต๊อกแม่บ้าน',
+      description: `เพิ่มรายการสต๊อกแม่บ้าน: [${cleanCode}] ${cleanName} (ยอดยกมา: ${initBal} ${cleanUnit})`,
+      details: item,
+      ip: getClientIp(req)
+    });
+
+    broadcastRealtimeEvent({
+      type: 'housekeeping_changed',
+      projectId: req.projectId,
+      meta: { action: 'create_item', id: item.id }
+    });
+
+    res.status(201).json(item);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT /api/housekeeping/items/:id — Update housekeeping item
+app.put('/api/housekeeping/items/:id', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+  try {
+    const itemId = parseInt(req.params.id, 10);
+    const existing = await queryOne(
+      'SELECT * FROM housekeeping_items WHERE id = ? AND project_id = ?',
+      [itemId, req.projectId]
+    );
+    if (!existing) {
+      return res.status(404).json({ error: 'ไม่พบรายการสต๊อกแม่บ้านที่ระบุ' });
+    }
+
+    const { code, name, unit, initial_balance, sort_order } = req.body || {};
+    const nextCode = code !== undefined ? String(code).trim() : existing.code;
+    const nextName = name !== undefined ? String(name).trim() : existing.name;
+    const nextUnit = unit !== undefined ? String(unit).trim() : (existing.unit || '');
+    const nextInitBal = initial_balance !== undefined && String(initial_balance).trim() !== ''
+      ? (parseInt(initial_balance, 10) || 0)
+      : Number(existing.initial_balance || 0);
+    const nextSortOrder = sort_order !== undefined && String(sort_order).trim() !== ''
+      ? (parseInt(sort_order, 10) || 0)
+      : Number(existing.sort_order || 0);
+
+    if (!nextCode || !nextName) {
+      return res.status(400).json({ error: 'รหัสสินค้าและชื่อรายการสินค้าต้องไม่ว่าง' });
+    }
+
+    const dup = await queryOne(
+      'SELECT id FROM housekeeping_items WHERE project_id = ? AND LOWER(code) = LOWER(?) AND id != ?',
+      [req.projectId, nextCode, itemId]
+    );
+    if (dup) {
+      return res.status(409).json({ error: `รหัสสินค้า "${nextCode}" ถูกใช้งานแล้วในโครงการนี้` });
+    }
+
+    await runSql(
+      `UPDATE housekeeping_items
+       SET code = ?, name = ?, unit = ?, initial_balance = ?, sort_order = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE id = ? AND project_id = ?`,
+      [nextCode, nextName, nextUnit, nextInitBal, nextSortOrder, itemId, req.projectId]
+    );
+
+    const updated = await queryOne('SELECT * FROM housekeeping_items WHERE id = ?', [itemId]);
+
+    await logActivity({
+      userId: req.user.id,
+      username: req.user.username,
+      projectId: req.projectId,
+      action: 'UPDATE_HK_ITEM',
+      actionType: 'สต๊อกแม่บ้าน',
+      description: `แก้ไขรายการสต๊อกแม่บ้าน: [${updated.code}] ${updated.name}`,
+      details: { before: existing, after: updated },
+      ip: getClientIp(req)
+    });
+
+    broadcastRealtimeEvent({
+      type: 'housekeeping_changed',
+      projectId: req.projectId,
+      meta: { action: 'update_item', id: itemId }
+    });
+
+    res.json(updated);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE /api/housekeeping/items/:id — Soft-delete housekeeping item
+app.delete('/api/housekeeping/items/:id', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+  try {
+    const itemId = parseInt(req.params.id, 10);
+    const existing = await queryOne(
+      'SELECT * FROM housekeeping_items WHERE id = ? AND project_id = ?',
+      [itemId, req.projectId]
+    );
+    if (!existing) {
+      return res.status(404).json({ error: 'ไม่พบรายการสต๊อกแม่บ้านที่ต้องการลบ' });
+    }
+
+    await runSql(
+      'UPDATE housekeeping_items SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND project_id = ?',
+      [false, itemId, req.projectId]
+    );
+
+    await logActivity({
+      userId: req.user.id,
+      username: req.user.username,
+      projectId: req.projectId,
+      action: 'DELETE_HK_ITEM',
+      actionType: 'สต๊อกแม่บ้าน',
+      description: `ปิดใช้งานรายการสต๊อกแม่บ้าน: [${existing.code}] ${existing.name}`,
+      details: existing,
+      ip: getClientIp(req)
+    });
+
+    broadcastRealtimeEvent({
+      type: 'housekeeping_changed',
+      projectId: req.projectId,
+      meta: { action: 'delete_item', id: itemId }
+    });
+
+    res.json({ ok: true, message: `ลบรายการ [${existing.code}] ${existing.name} สำเร็จ` });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST /api/housekeeping/copy-items — Copy item list from another accessible project
+app.post('/api/housekeeping/copy-items', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+  try {
+    const { source_project_id, reset_balance } = req.body || {};
+    const sourceProjId = parseInt(source_project_id, 10);
+
+    if (Number.isNaN(sourceProjId)) {
+      return res.status(400).json({ error: 'กรุณาระบุโครงการต้นทาง (source_project_id)' });
+    }
+    if (sourceProjId === req.projectId) {
+      return res.status(400).json({ error: 'โครงการต้นทางต้องไม่ใช่โครงการปัจจุบัน' });
+    }
+
+    // Verify user has access to source_project_id
+    const sourceProj = await queryOne('SELECT * FROM projects WHERE id = ?', [sourceProjId]);
+    if (!sourceProj) {
+      return res.status(404).json({ error: 'ไม่พบโครงการต้นทางที่ระบุ' });
+    }
+    if (req.user.role !== 'admin') {
+      const allowed = await queryOne(
+        'SELECT project_id FROM user_projects WHERE user_id = ? AND project_id = ?',
+        [req.user.id, sourceProjId]
+      );
+      if (!allowed) {
+        return res.status(403).json({ error: 'คุณไม่มีสิทธิ์เข้าถึงโครงการต้นทางนี้', code: 'PROJECT_FORBIDDEN' });
+      }
+    }
+
+    const shouldResetBalance = reset_balance !== false;
+
+    const { copied, skipped } = await runTransaction(async ({ queryAll: txQueryAll, queryOne: txQueryOne, runSql: txRunSql }) => {
+      const srcItems = await txQueryAll(
+        'SELECT * FROM housekeeping_items WHERE project_id = ? AND is_active = ? ORDER BY sort_order ASC, id ASC',
+        [sourceProjId, true]
+      );
+
+      const targetRows = await txQueryAll(
+        'SELECT code FROM housekeeping_items WHERE project_id = ?',
+        [req.projectId]
+      );
+      const existingCodes = new Set(targetRows.map((r) => String(r.code || '').trim().toLowerCase()));
+
+      const maxRow = await txQueryOne(
+        'SELECT COALESCE(MAX(sort_order), 0) AS max_sort FROM housekeeping_items WHERE project_id = ?',
+        [req.projectId]
+      );
+      let nextSort = Number(maxRow ? maxRow.max_sort : 0);
+
+      let copiedCount = 0;
+      let skippedCount = 0;
+
+      for (const src of srcItems) {
+        const key = String(src.code || '').trim().toLowerCase();
+        if (existingCodes.has(key)) {
+          skippedCount++;
+          continue;
+        }
+        nextSort++;
+        const initBal = shouldResetBalance ? 0 : Number(src.initial_balance || 0);
+        await txRunSql(
+          `INSERT INTO housekeeping_items (project_id, sort_order, code, name, unit, initial_balance, is_active)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [req.projectId, nextSort, src.code, src.name, src.unit || '', initBal, true]
+        );
+        existingCodes.add(key);
+        copiedCount++;
+      }
+
+      return { copied: copiedCount, skipped: skippedCount };
+    });
+
+    await logActivity({
+      userId: req.user.id,
+      username: req.user.username,
+      projectId: req.projectId,
+      action: 'COPY_HK_ITEMS',
+      actionType: 'สต๊อกแม่บ้าน',
+      description: `คัดลอกรายการสต๊อกแม่บ้านจากโครงการ [${sourceProj.code}] ${sourceProj.name}: คัดลอก ${copied} รายการ, ข้ามที่ซ้ำ ${skipped} รายการ`,
+      details: { source_project_id: sourceProjId, reset_balance: shouldResetBalance, copied, skipped },
+      ip: getClientIp(req)
+    });
+
+    if (copied > 0) {
+      broadcastRealtimeEvent({
+        type: 'housekeeping_changed',
+        projectId: req.projectId,
+        meta: { action: 'copy_items', copied, skipped }
+      });
+    }
+
+    res.json({ ok: true, copied, skipped });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/housekeeping/export — Export daily stock sheet as UTF-8 BOM CSV
+app.get('/api/housekeeping/export', requireWarehouseRole, resolveProjectContext(), async (req, res) => {
+  try {
+    const dateStr = req.query.date ? String(req.query.date).trim() : getThailandTodayStr();
+    if (!isValidIsoDate(dateStr)) {
+      return res.status(400).json({ error: 'รูปแบบวันที่ไม่ถูกต้อง (ต้องเป็น YYYY-MM-DD)' });
+    }
+
+    const { items } = await getHousekeepingDailyData(req.projectId, dateStr);
+
+    const header = ['ลำดับ', 'รายการสินค้า', 'รหัสสินค้า', 'หน่วย', 'ยอดยกมา', 'รับเข้า', 'เบิกออก', 'คงเหลือ', 'วันที่เบิก', 'ผู้เบิก / หมายเหตุ'];
+    const lines = [
+      header.map(escapeCsvCell).join(','),
+      ...items.map((item, idx) => [
+        idx + 1,
+        item.name,
+        item.code,
+        item.unit,
+        item.opening_balance,
+        item.qty_in,
+        item.qty_out,
+        item.closing_balance,
+        item.has_activity ? dateStr : '',
+        item.note || ''
+      ].map(escapeCsvCell).join(','))
+    ];
+
+    const csvContent = '\uFEFF' + lines.join('\r\n') + '\r\n';
+    const filename = `housekeeping-stock-${dateStr}.csv`;
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(csvContent);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================
 // Fallback: serve index.html for SPA-like navigation
 // ============================================
 app.get('*', (req, res) => {
