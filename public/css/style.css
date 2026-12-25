@@ -3560,7 +3560,8 @@ a.db-status-pill:hover .db-pill-chevron {
   box-shadow: 0 0 0 3px var(--brand-primary-light);
 }
 
-.hk-row-warn .hk-closing-input {
+.hk-row-warn .hk-closing-input,
+.hk-row-warn .hk-out-input {
   border-color: var(--accent-warning);
   box-shadow: 0 0 0 2px var(--accent-warning-light);
 }
@@ -3585,6 +3586,28 @@ a.db-status-pill:hover .db-pill-chevron {
   background: var(--brand-primary-light);
   border-color: var(--brand-primary-border);
   color: var(--text-accent);
+}
+
+.hk-closing-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 28px;
+  padding: 0 0.55rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--brand-primary-light);
+  border: 1px solid var(--brand-primary-border);
+  color: var(--text-accent);
+}
+
+.hk-closing-badge.is-zero {
+  background: var(--accent-danger-light);
+  border-color: var(--accent-danger-border);
+  color: var(--text-danger);
 }
 
 .hk-note-input {
@@ -3702,7 +3725,9 @@ a.db-status-pill:hover .db-pill-chevron {
     padding: 0 !important;
     font-size: 9pt !important;
   }
-  .hk-out-badge {
+  .hk-out-badge,
+  .hk-closing-badge,
+  .hk-closing-badge.is-zero {
     border: none !important;
     background: transparent !important;
     color: #000000 !important;

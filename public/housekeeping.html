@@ -190,7 +190,7 @@
             <h1 class="saas-page-title">สต๊อกแม่บ้าน</h1>
             <div id="activeProjectHeaderBadge"></div>
           </div>
-          <p class="saas-page-subtitle">บันทึกสต๊อกวัสดุอุปกรณ์แม่บ้านรายวัน (ยกยอดคงเหลือจากเมื่อวานอัตโนมัติ)</p>
+          <p class="saas-page-subtitle">กรอกช่องรับเข้าและเบิกออก ระบบคำนวณยอดคงเหลือและยกยอดวันถัดไปอัตโนมัติ</p>
         </div>
         <div class="saas-page-actions">
           <button type="button" class="btn btn-ghost" onclick="window.print()" title="พิมพ์ตารางขนาด A4">
@@ -614,7 +614,7 @@
       const tbodyHtml = filtered.map((r, idx) => {
         const rowCls = getRowStateClasses(r);
         const dateDisplay = (r.qty_in > 0 || r.qty_out > 0) ? shortDate : '-';
-        const outBadgeCls = r.qty_out > 0 ? 'hk-out-badge has-out' : 'hk-out-badge';
+        const closingBadgeCls = r.closing_balance <= 0 ? 'hk-closing-badge is-zero' : 'hk-closing-badge';
         return `
           <tr id="hk-row-${r.id}" class="${rowCls}" data-item-id="${r.id}">
             <td class="hk-num-col text-muted">${idx + 1}</td>
@@ -632,16 +632,16 @@
                      aria-label="รับเข้า ${escapeHtml(r.name)}">
             </td>
             <td class="hk-num-col">
-              <span class="${outBadgeCls}" id="hk-out-${r.id}">${formatNumber(r.qty_out)}</span>
+              <input type="number" min="0" step="1" class="hk-num-input hk-out-input"
+                     data-item-id="${r.id}" data-col="out"
+                     value="${r.qty_out}"
+                     oninput="onOutChange(${r.id}, this.value)"
+                     onblur="onRowBlur(${r.id})"
+                     onkeydown="handleGridKeydown(event, 'out', ${r.id})"
+                     aria-label="เบิกออก ${escapeHtml(r.name)}">
             </td>
             <td class="hk-num-col">
-              <input type="number" min="0" step="1" class="hk-num-input hk-closing-input"
-                     data-item-id="${r.id}" data-col="closing"
-                     value="${r.closing_balance}"
-                     oninput="onClosingChange(${r.id}, this.value)"
-                     onblur="onRowBlur(${r.id})"
-                     onkeydown="handleGridKeydown(event, 'closing', ${r.id})"
-                     aria-label="คงเหลือ ${escapeHtml(r.name)}">
+              <span class="${closingBadgeCls}" id="hk-closing-${r.id}">${formatNumber(r.closing_balance)}</span>
             </td>
             <td class="hk-num-col text-muted" id="hk-date-${r.id}" style="white-space: nowrap;">${dateDisplay}</td>
             <td>
@@ -704,10 +704,10 @@
       if (tr) {
         tr.className = getRowStateClasses(r);
       }
-      const outEl = document.getElementById(`hk-out-${r.id}`);
-      if (outEl) {
-        outEl.textContent = formatNumber(r.qty_out);
-        outEl.className = r.qty_out > 0 ? 'hk-out-badge has-out' : 'hk-out-badge';
+      const closingEl = document.getElementById(`hk-closing-${r.id}`);
+      if (closingEl) {
+        closingEl.textContent = formatNumber(r.closing_balance);
+        closingEl.className = r.closing_balance <= 0 ? 'hk-closing-badge is-zero' : 'hk-closing-badge';
       }
       const dateEl = document.getElementById(`hk-date-${r.id}`);
       if (dateEl) {
@@ -719,23 +719,19 @@
     function onInChange(itemId, rawVal) {
       const r = rowsById.get(itemId);
       if (!r) return;
-      const oldIn = r.qty_in;
-      const newIn = Math.max(0, parseInt(rawVal, 10) || 0);
-      r.qty_in = newIn;
-
-      // Shift closing_balance by (newIn - oldIn) so qty_out stays stable
-      r.closing_balance = Math.max(0, r.closing_balance + (newIn - oldIn));
-      const closingInput = document.querySelector(`.hk-closing-input[data-item-id="${itemId}"]`);
-      if (closingInput) {
-        closingInput.value = r.closing_balance;
-      }
+      r.qty_in = Math.max(0, parseInt(rawVal, 10) || 0);
 
       const maxAvailable = r.opening_balance + r.qty_in;
-      if (r.closing_balance > maxAvailable) {
-        r.qty_out = 0;
+      if (r.qty_out > maxAvailable) {
+        r.qty_out = maxAvailable;
+        const outInput = document.querySelector(`.hk-out-input[data-item-id="${itemId}"]`);
+        if (outInput) {
+          outInput.value = r.qty_out;
+        }
+        r.closing_balance = 0;
         r.warn = true;
       } else {
-        r.qty_out = maxAvailable - r.closing_balance;
+        r.closing_balance = maxAvailable - r.qty_out;
         r.warn = false;
       }
 
@@ -743,23 +739,28 @@
       scheduleRowSave(itemId);
     }
 
-    function onClosingChange(itemId, rawVal) {
+    function onOutChange(itemId, rawVal) {
       const r = rowsById.get(itemId);
       if (!r) return;
-      const closingVal = Math.max(0, parseInt(rawVal, 10) || 0);
-      r.closing_balance = closingVal;
-
+      const outVal = Math.max(0, parseInt(rawVal, 10) || 0);
       const maxAvailable = r.opening_balance + r.qty_in;
-      if (closingVal > maxAvailable) {
-        r.qty_out = 0;
+
+      if (outVal > maxAvailable) {
+        r.qty_out = maxAvailable;
+        const outInput = document.querySelector(`.hk-out-input[data-item-id="${itemId}"]`);
+        if (outInput) {
+          outInput.value = maxAvailable;
+        }
+        r.closing_balance = 0;
         r.warn = true;
         const now = Date.now();
         if (now - lastWarnToastAt > 2500) {
           lastWarnToastAt = now;
-          showToast('ยอดคงเหลือมากกว่า (ยอดยกมา + รับเข้า) กรุณากรอกช่องรับเข้าเพิ่ม', 'warning', 4000);
+          showToast('จำนวนเบิกออกมากกว่ายอดที่มี (ยอดยกมา + รับเข้า)', 'warning', 4000);
         }
       } else {
-        r.qty_out = maxAvailable - closingVal;
+        r.qty_out = outVal;
+        r.closing_balance = maxAvailable - outVal;
         r.warn = false;
       }
 
@@ -803,7 +804,6 @@
         entries.push({
           item_id: r.id,
           qty_in: r.qty_in,
-          closing_balance: r.closing_balance,
           qty_out: r.qty_out,
           note: r.note
         });
