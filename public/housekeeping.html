@@ -226,6 +226,29 @@
         </div>
       </header>
 
+      <!-- Mode Tabs: Daily Entry vs Date-Range Report -->
+      <div class="underline-tabs hk-mode-tabs" role="tablist" aria-label="โหมดการทำงานสต๊อกแม่บ้าน">
+        <button type="button" role="tab" aria-selected="true" class="underline-tab active" id="tabHkDaily" onclick="switchHkTab('daily')">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span>บันทึกรายวัน</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" class="underline-tab" id="tabHkReport" onclick="switchHkTab('report')">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>รายงานช่วงวันที่</span>
+        </button>
+      </div>
+
+      <!-- Daily Panel -->
+      <div id="hkDailyPanel">
       <!-- Date Navigator & Save Bar -->
       <section class="hk-date-bar" aria-label="ตัวเลือกวันที่และการค้นหา">
         <div class="hk-date-nav">
@@ -292,6 +315,69 @@
           <span>กำลังโหลดตารางสต๊อกแม่บ้าน...</span>
         </div>
       </section>
+      </div><!-- /#hkDailyPanel -->
+
+      <!-- Date-Range & Status Report Panel -->
+      <div id="hkReportPanel" style="display: none;">
+        <section class="hk-date-bar" aria-label="ตัวกรองรายงานช่วงวันที่">
+          <div class="hk-date-nav" style="flex-wrap: wrap;">
+            <input type="date" id="repStartDate" class="hk-date-input" aria-label="ตั้งแต่วันที่" onchange="loadHousekeepingReport()">
+            <span class="hk-range-sep">ถึง</span>
+            <input type="date" id="repEndDate" class="hk-date-input" aria-label="ถึงวันที่" onchange="loadHousekeepingReport()">
+            <div class="hk-preset-btns">
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applyReportPreset('first15')">1–15 เดือนนี้</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applyReportPreset('secondHalf')">16–สิ้นเดือน</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applyReportPreset('month')">ทั้งเดือนนี้</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="applyReportPreset('last7')">7 วันล่าสุด</button>
+            </div>
+          </div>
+          <div class="hk-date-controls-right" style="flex-wrap: wrap;">
+            <select class="form-select" id="repStatusFilter" onchange="loadHousekeepingReport()" aria-label="กรองสถานะความเคลื่อนไหว" style="width: auto; min-width: 170px; height: 34px; padding: 0.25rem 0.6rem; font-size: 0.83rem;">
+              <option value="active">สถานะ: มีความเคลื่อนไหว</option>
+              <option value="in">สถานะ: เฉพาะรับเข้า</option>
+              <option value="out">สถานะ: เฉพาะเบิกออก</option>
+              <option value="all">สถานะ: ทุกรายการ</option>
+            </select>
+            <div class="view-toggle" role="group" aria-label="รูปแบบรายงาน">
+              <button type="button" class="view-toggle-btn active" id="btnRepSummary" onclick="setReportView('summary')">สรุปตามสินค้า</button>
+              <button type="button" class="view-toggle-btn" id="btnRepDetail" onclick="setReportView('detail')">รายละเอียดรายวัน</button>
+            </div>
+            <div class="hk-search-box">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="search" class="hk-search-input" id="repSearchInput" placeholder="ค้นหารหัส / ชื่อ / หมายเหตุ..." oninput="renderHousekeepingReport()">
+            </div>
+          </div>
+        </section>
+
+        <section class="hk-summary-strip" aria-label="สรุปยอดช่วงวันที่">
+          <div class="hk-summary-card">
+            <div class="hk-summary-label" id="repSumLabelCount">รายการที่พบ</div>
+            <div class="hk-summary-value" id="repSumCount">0</div>
+          </div>
+          <div class="hk-summary-card is-in">
+            <div class="hk-summary-label">รวมรับเข้า</div>
+            <div class="hk-summary-value" id="repSumIn">0</div>
+          </div>
+          <div class="hk-summary-card is-out">
+            <div class="hk-summary-label">รวมเบิกออก</div>
+            <div class="hk-summary-value" id="repSumOut">0</div>
+          </div>
+          <div class="hk-summary-card">
+            <div class="hk-summary-label">คงเหลือรวม ณ วันสิ้นสุด</div>
+            <div class="hk-summary-value" id="repSumClosing">0</div>
+          </div>
+        </section>
+
+        <section id="hkReportContentArea">
+          <div class="loading-overlay">
+            <div class="loading-spinner"></div>
+            <span>กำลังโหลดรายงาน...</span>
+          </div>
+        </section>
+      </div><!-- /#hkReportPanel -->
     </main>
   </div>
 
@@ -469,7 +555,15 @@
           : 'ตารางสต๊อกวัสดุอุปกรณ์แม่บ้าน';
       }
       if (printSub) {
-        printSub.textContent = `ประจำวันที่ ${formatThaiFullDate(currentDate)}`;
+        if (activeHkTab === 'report') {
+          const sDate = document.getElementById('repStartDate')?.value || '';
+          const eDate = document.getElementById('repEndDate')?.value || '';
+          const statusSel = document.getElementById('repStatusFilter');
+          const statusText = statusSel ? statusSel.options[statusSel.selectedIndex].text : '';
+          printSub.textContent = `รายงานช่วงวันที่ ${formatThaiShortDate(sDate)} – ${formatThaiShortDate(eDate)} (${statusText})`;
+        } else {
+          printSub.textContent = `ประจำวันที่ ${formatThaiFullDate(currentDate)}`;
+        }
       }
     }
 
@@ -859,6 +953,9 @@
     }
 
     async function exportHousekeepingCsv() {
+      if (activeHkTab === 'report') {
+        return exportHousekeepingReportCsv();
+      }
       try {
         const res = await fetch(`/api/housekeeping/export?date=${encodeURIComponent(currentDate)}`);
         if (!res.ok) {
@@ -1059,6 +1156,254 @@
       } finally {
         btn.disabled = false;
         btn.textContent = prevText;
+      }
+    }
+
+    // ============================================
+    // Date-Range & Status Report Controller
+    // ============================================
+    let activeHkTab = 'daily';
+    let reportView = 'summary';
+    let lastReportData = null;
+
+    function initReportDefaults() {
+      const today = getBangkokTodayYmd();
+      const startEl = document.getElementById('repStartDate');
+      const endEl = document.getElementById('repEndDate');
+      if (startEl && !startEl.value) startEl.value = `${today.slice(0, 7)}-01`;
+      if (endEl && !endEl.value) endEl.value = today;
+    }
+
+    function switchHkTab(tab) {
+      activeHkTab = tab === 'report' ? 'report' : 'daily';
+      const isReport = activeHkTab === 'report';
+      document.getElementById('tabHkDaily').classList.toggle('active', !isReport);
+      document.getElementById('tabHkDaily').setAttribute('aria-selected', isReport ? 'false' : 'true');
+      document.getElementById('tabHkReport').classList.toggle('active', isReport);
+      document.getElementById('tabHkReport').setAttribute('aria-selected', isReport ? 'true' : 'false');
+      document.getElementById('hkDailyPanel').style.display = isReport ? 'none' : '';
+      document.getElementById('hkReportPanel').style.display = isReport ? '' : 'none';
+      if (isReport) {
+        initReportDefaults();
+        loadHousekeepingReport();
+      }
+      updateDateHeaderUI();
+    }
+
+    function applyReportPreset(preset) {
+      const today = getBangkokTodayYmd();
+      const ym = today.slice(0, 7);
+      const y = parseInt(today.slice(0, 4), 10);
+      const m = parseInt(today.slice(5, 7), 10);
+      const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const startEl = document.getElementById('repStartDate');
+      const endEl = document.getElementById('repEndDate');
+
+      if (preset === 'first15') {
+        startEl.value = `${ym}-01`;
+        endEl.value = `${ym}-15`;
+      } else if (preset === 'secondHalf') {
+        startEl.value = `${ym}-16`;
+        endEl.value = `${ym}-${String(lastDay).padStart(2, '0')}`;
+      } else if (preset === 'month') {
+        startEl.value = `${ym}-01`;
+        endEl.value = `${ym}-${String(lastDay).padStart(2, '0')}`;
+      } else if (preset === 'last7') {
+        const d = new Date(`${today}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() - 6);
+        startEl.value = d.toISOString().slice(0, 10);
+        endEl.value = today;
+      }
+      loadHousekeepingReport();
+    }
+
+    function setReportView(view) {
+      reportView = view === 'detail' ? 'detail' : 'summary';
+      document.getElementById('btnRepSummary').classList.toggle('active', reportView === 'summary');
+      document.getElementById('btnRepDetail').classList.toggle('active', reportView === 'detail');
+      renderHousekeepingReport();
+    }
+
+    async function loadHousekeepingReport() {
+      initReportDefaults();
+      const startDate = document.getElementById('repStartDate').value;
+      const endDate = document.getElementById('repEndDate').value;
+      const status = document.getElementById('repStatusFilter').value || 'active';
+
+      if (!startDate || !endDate) return;
+      if (startDate > endDate) {
+        showToast('วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด', 'warning');
+        return;
+      }
+
+      updateDateHeaderUI();
+      const area = document.getElementById('hkReportContentArea');
+      area.innerHTML = `<div class="loading-overlay"><div class="loading-spinner"></div><span>กำลังโหลดรายงาน...</span></div>`;
+
+      try {
+        const qs = new URLSearchParams({ start_date: startDate, end_date: endDate, status });
+        const res = await fetch(`/api/housekeeping/report?${qs.toString()}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'โหลดรายงานไม่สำเร็จ');
+        lastReportData = data;
+        renderHousekeepingReport();
+      } catch (err) {
+        area.innerHTML = `<div class="card" style="text-align: center; padding: 2.5rem; color: var(--text-danger);">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function jumpToDailyDate(ymd) {
+      if (!ymd) return;
+      currentDate = ymd;
+      switchHkTab('daily');
+      updateDateHeaderUI();
+      loadDailyStock();
+    }
+
+    function renderHousekeepingReport() {
+      const area = document.getElementById('hkReportContentArea');
+      if (!lastReportData) return;
+
+      const kw = (document.getElementById('repSearchInput').value || '').trim().toLowerCase();
+      const matchKw = (row) => {
+        if (!kw) return true;
+        return String(row.code || '').toLowerCase().includes(kw) ||
+               String(row.name || '').toLowerCase().includes(kw) ||
+               String(row.note || '').toLowerCase().includes(kw);
+      };
+
+      const isDetail = reportView === 'detail';
+      const items = (lastReportData.items || []).filter(matchKw);
+      const movements = (lastReportData.movements || []).filter(matchKw);
+
+      const labelCountEl = document.getElementById('repSumLabelCount');
+      const countEl = document.getElementById('repSumCount');
+      const inEl = document.getElementById('repSumIn');
+      const outEl = document.getElementById('repSumOut');
+      const closingEl = document.getElementById('repSumClosing');
+
+      if (isDetail) {
+        labelCountEl.textContent = 'จำนวนรายการเคลื่อนไหว';
+        countEl.textContent = formatNumber(movements.length);
+        inEl.textContent = formatNumber(movements.reduce((s, m) => s + m.qty_in, 0));
+        outEl.textContent = formatNumber(movements.reduce((s, m) => s + m.qty_out, 0));
+        closingEl.textContent = formatNumber((lastReportData.summary || {}).total_closing || 0);
+      } else {
+        labelCountEl.textContent = 'รายการสินค้าที่พบ';
+        countEl.textContent = formatNumber(items.length);
+        inEl.textContent = formatNumber(items.reduce((s, i) => s + i.total_in, 0));
+        outEl.textContent = formatNumber(items.reduce((s, i) => s + i.total_out, 0));
+        closingEl.textContent = formatNumber(items.reduce((s, i) => s + i.closing_balance, 0));
+      }
+
+      if (isDetail) {
+        if (movements.length === 0) {
+          area.innerHTML = `<div class="card" style="text-align: center; padding: 3rem 1.5rem; color: var(--text-muted);">ไม่พบรายการความเคลื่อนไหวในช่วงวันที่และสถานะที่เลือก</div>`;
+          return;
+        }
+        const rowsHtml = movements.map((m, idx) => `
+          <tr>
+            <td style="text-align: center; color: var(--text-muted); font-variant-numeric: tabular-nums;">${idx + 1}</td>
+            <td style="text-align: center;">
+              <button type="button" class="hk-date-link-btn" onclick="jumpToDailyDate('${escapeHtml(m.log_date)}')" title="คลิกเพื่อเปิดดูหรือแก้ไขวันนี้">${formatThaiShortDate(m.log_date)}</button>
+            </td>
+            <td class="hk-code-cell">${escapeHtml(m.code)}</td>
+            <td class="hk-name-cell">${escapeHtml(m.name)}</td>
+            <td style="text-align: center; color: var(--text-secondary);">${escapeHtml(m.unit || '-')}</td>
+            <td style="text-align: center;"><span class="hk-in-badge ${m.qty_in > 0 ? 'has-in' : ''}">${formatNumber(m.qty_in)}</span></td>
+            <td style="text-align: center;"><span class="hk-out-badge ${m.qty_out > 0 ? 'has-out' : ''}">${formatNumber(m.qty_out)}</span></td>
+            <td style="color: var(--text-secondary); font-size: 0.84rem;">${escapeHtml(m.note || '-')}</td>
+          </tr>
+        `).join('');
+        area.innerHTML = `
+          <div class="hk-table-wrap">
+            <table class="hk-table">
+              <thead>
+                <tr>
+                  <th style="width: 52px; text-align: center;">ลำดับ</th>
+                  <th style="width: 100px; text-align: center;">วันที่</th>
+                  <th style="width: 100px;">รหัสสินค้า</th>
+                  <th>รายการสินค้า</th>
+                  <th style="width: 80px; text-align: center;">หน่วย</th>
+                  <th style="width: 90px; text-align: center;">รับเข้า</th>
+                  <th style="width: 90px; text-align: center;">เบิกออก</th>
+                  <th>ผู้เบิก / หมายเหตุ</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        if (items.length === 0) {
+          area.innerHTML = `<div class="card" style="text-align: center; padding: 3rem 1.5rem; color: var(--text-muted);">ไม่พบรายการสินค้าในช่วงวันที่และสถานะที่เลือก</div>`;
+          return;
+        }
+        const rowsHtml = items.map((item, idx) => `
+          <tr>
+            <td style="text-align: center; color: var(--text-muted); font-variant-numeric: tabular-nums;">${idx + 1}</td>
+            <td class="hk-code-cell">${escapeHtml(item.code)}</td>
+            <td class="hk-name-cell">${escapeHtml(item.name)}</td>
+            <td style="text-align: center; color: var(--text-secondary);">${escapeHtml(item.unit || '-')}</td>
+            <td class="hk-opening-cell">${formatNumber(item.opening_balance)}</td>
+            <td style="text-align: center;"><span class="hk-in-badge ${item.total_in > 0 ? 'has-in' : ''}">${formatNumber(item.total_in)}</span></td>
+            <td style="text-align: center;"><span class="hk-out-badge ${item.total_out > 0 ? 'has-out' : ''}">${formatNumber(item.total_out)}</span></td>
+            <td style="text-align: center;"><span class="hk-closing-badge ${item.closing_balance <= 0 ? 'is-zero' : ''}">${formatNumber(item.closing_balance)}</span></td>
+            <td style="text-align: center; color: var(--text-muted); font-variant-numeric: tabular-nums;">${formatNumber(item.active_days)} วัน</td>
+          </tr>
+        `).join('');
+        area.innerHTML = `
+          <div class="hk-table-wrap">
+            <table class="hk-table">
+              <thead>
+                <tr>
+                  <th style="width: 52px; text-align: center;">ลำดับ</th>
+                  <th style="width: 100px;">รหัสสินค้า</th>
+                  <th>รายการสินค้า</th>
+                  <th style="width: 80px; text-align: center;">หน่วย</th>
+                  <th style="width: 105px; text-align: center;">ยอดยกมาเริ่มต้น</th>
+                  <th style="width: 95px; text-align: center;">รวมรับเข้า</th>
+                  <th style="width: 95px; text-align: center;">รวมเบิกออก</th>
+                  <th style="width: 105px; text-align: center;">คงเหลือสิ้นสุด</th>
+                  <th style="width: 95px; text-align: center;">เคลื่อนไหว</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        `;
+      }
+    }
+
+    async function exportHousekeepingReportCsv() {
+      initReportDefaults();
+      const startDate = document.getElementById('repStartDate').value;
+      const endDate = document.getElementById('repEndDate').value;
+      const status = document.getElementById('repStatusFilter').value || 'active';
+      try {
+        const qs = new URLSearchParams({ start_date: startDate, end_date: endDate, status, view: reportView });
+        const res = await fetch(`/api/housekeeping/report/export?${qs.toString()}`);
+        if (!res.ok) {
+          let errMsg = 'ส่งออกรายงาน CSV ไม่สำเร็จ';
+          try {
+            const j = await res.json();
+            if (j.error) errMsg = j.error;
+          } catch (_) {}
+          showToast(errMsg, 'error');
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `housekeeping-report-${startDate}_to_${endDate}-${reportView}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('ส่งออกรายงาน CSV เรียบร้อยแล้ว', 'success');
+      } catch (err) {
+        showToast('เกิดข้อผิดพลาดในการส่งออก: ' + err.message, 'error');
       }
     }
 

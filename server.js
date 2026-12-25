@@ -3565,6 +3565,126 @@ async function getHousekeepingDailyData(projectId, dateStr) {
   };
 }
 
+async function getHousekeepingReportData(projectId, startDate, endDate, status = 'active') {
+  const cleanStatus = ['active', 'in', 'out', 'all'].includes(status) ? status : 'active';
+
+  const itemsRaw = await queryAll(
+    `SELECT id, project_id, sort_order, code, name, unit, initial_balance, updated_at
+     FROM housekeeping_items
+     WHERE project_id = ? AND is_active = 1
+     ORDER BY sort_order ASC, id ASC`,
+    [projectId]
+  );
+
+  const priorRows = await queryAll(
+    `SELECT item_id, COALESCE(SUM(qty_in - qty_out), 0) AS prior_delta
+     FROM housekeeping_daily_logs
+     WHERE project_id = ? AND log_date < ?
+     GROUP BY item_id`,
+    [projectId, startDate]
+  );
+
+  const rangeRows = await queryAll(
+    `SELECT l.id, l.item_id, l.log_date, l.qty_in, l.qty_out, l.note, l.updated_at,
+            i.code, i.name, i.unit, i.sort_order
+     FROM housekeeping_daily_logs l
+     JOIN housekeeping_items i ON i.id = l.item_id
+     WHERE l.project_id = ? AND i.is_active = 1
+       AND l.log_date >= ? AND l.log_date <= ?
+     ORDER BY l.log_date DESC, i.sort_order ASC, i.id ASC`,
+    [projectId, startDate, endDate]
+  );
+
+  const priorMap = new Map(priorRows.map((r) => [Number(r.item_id), Number(r.prior_delta || 0)]));
+  const aggMap = new Map();
+
+  const allMovements = [];
+  for (const r of rangeRows) {
+    const itemId = Number(r.item_id);
+    const qtyIn = Number(r.qty_in || 0);
+    const qtyOut = Number(r.qty_out || 0);
+    const note = r.note ? String(r.note) : '';
+    const prev = aggMap.get(itemId) || { total_in: 0, total_out: 0, active_days: 0, last_date: '' };
+    prev.total_in += qtyIn;
+    prev.total_out += qtyOut;
+    if (qtyIn > 0 || qtyOut > 0 || note.trim()) {
+      prev.active_days += 1;
+      if (!prev.last_date || String(r.log_date) > prev.last_date) {
+        prev.last_date = String(r.log_date);
+      }
+    }
+    aggMap.set(itemId, prev);
+
+    allMovements.push({
+      id: Number(r.id),
+      item_id: itemId,
+      log_date: String(r.log_date),
+      code: r.code,
+      name: r.name,
+      unit: r.unit || '',
+      qty_in: qtyIn,
+      qty_out: qtyOut,
+      note,
+      updated_at: r.updated_at
+    });
+  }
+
+  const allItems = itemsRaw.map((item) => {
+    const idNum = Number(item.id);
+    const openingBalance = Number(item.initial_balance || 0) + (priorMap.get(idNum) || 0);
+    const agg = aggMap.get(idNum) || { total_in: 0, total_out: 0, active_days: 0, last_date: '' };
+    const closingBalance = openingBalance + agg.total_in - agg.total_out;
+    return {
+      id: idNum,
+      sort_order: Number(item.sort_order || 0),
+      code: item.code,
+      name: item.name,
+      unit: item.unit || '',
+      opening_balance: openingBalance,
+      total_in: agg.total_in,
+      total_out: agg.total_out,
+      closing_balance: closingBalance,
+      active_days: agg.active_days,
+      last_date: agg.last_date
+    };
+  });
+
+  const filteredItems = allItems.filter((item) => {
+    if (cleanStatus === 'in') return item.total_in > 0;
+    if (cleanStatus === 'out') return item.total_out > 0;
+    if (cleanStatus === 'active') return item.total_in > 0 || item.total_out > 0;
+    return true;
+  });
+
+  const filteredMovements = allMovements.filter((m) => {
+    if (cleanStatus === 'in') return m.qty_in > 0;
+    if (cleanStatus === 'out') return m.qty_out > 0;
+    if (cleanStatus === 'active') return m.qty_in > 0 || m.qty_out > 0;
+    return m.qty_in > 0 || m.qty_out > 0 || Boolean(m.note.trim());
+  });
+
+  const totalIn = filteredItems.reduce((s, i) => s + i.total_in, 0);
+  const totalOut = filteredItems.reduce((s, i) => s + i.total_out, 0);
+  const totalClosing = filteredItems.reduce((s, i) => s + i.closing_balance, 0);
+
+  return {
+    start_date: startDate,
+    end_date: endDate,
+    status: cleanStatus,
+    project_id: projectId,
+    items: filteredItems,
+    movements: filteredMovements,
+    summary: {
+      total_items: allItems.length,
+      matched_items: filteredItems.length,
+      total_in: totalIn,
+      total_out: totalOut,
+      total_closing: totalClosing,
+      movement_count: filteredMovements.length
+    }
+  };
+}
+
 // GET /api/housekeeping/daily — Daily stock sheet with opening/in/out/closing
 app.get('/api/housekeeping/daily', requireHousekeepingRole, resolveProjectContext(), async (req, res) => {
   try {
@@ -3992,6 +4112,92 @@ app.get('/api/housekeeping/export', requireHousekeepingRole, resolveProjectConte
 
     const csvContent = '\uFEFF' + lines.join('\r\n') + '\r\n';
     const filename = `housekeeping-stock-${dateStr}.csv`;
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(csvContent);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/housekeeping/report — Date-range & status-filtered report
+app.get('/api/housekeeping/report', requireHousekeepingRole, resolveProjectContext(), async (req, res) => {
+  try {
+    const todayStr = getThailandTodayStr();
+    const defaultStart = `${todayStr.slice(0, 7)}-01`;
+    const startDate = req.query.start_date ? String(req.query.start_date).trim() : defaultStart;
+    const endDate = req.query.end_date ? String(req.query.end_date).trim() : todayStr;
+    const status = req.query.status ? String(req.query.status).trim().toLowerCase() : 'active';
+
+    if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate)) {
+      return res.status(400).json({ error: 'รูปแบบวันที่ไม่ถูกต้อง (ต้องเป็น YYYY-MM-DD)' });
+    }
+    if (startDate > endDate) {
+      return res.status(400).json({ error: 'วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด' });
+    }
+
+    const report = await getHousekeepingReportData(req.projectId, startDate, endDate, status);
+    res.json(report);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/housekeeping/report/export — Export date-range report as UTF-8 BOM CSV
+app.get('/api/housekeeping/report/export', requireHousekeepingRole, resolveProjectContext(), async (req, res) => {
+  try {
+    const todayStr = getThailandTodayStr();
+    const defaultStart = `${todayStr.slice(0, 7)}-01`;
+    const startDate = req.query.start_date ? String(req.query.start_date).trim() : defaultStart;
+    const endDate = req.query.end_date ? String(req.query.end_date).trim() : todayStr;
+    const status = req.query.status ? String(req.query.status).trim().toLowerCase() : 'active';
+    const view = req.query.view === 'detail' ? 'detail' : 'summary';
+
+    if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate)) {
+      return res.status(400).json({ error: 'รูปแบบวันที่ไม่ถูกต้อง (ต้องเป็น YYYY-MM-DD)' });
+    }
+    if (startDate > endDate) {
+      return res.status(400).json({ error: 'วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด' });
+    }
+
+    const report = await getHousekeepingReportData(req.projectId, startDate, endDate, status);
+    let lines;
+    if (view === 'detail') {
+      const header = ['ลำดับ', 'วันที่', 'รหัสสินค้า', 'รายการสินค้า', 'หน่วย', 'รับเข้า', 'เบิกออก', 'ผู้เบิก / หมายเหตุ'];
+      lines = [
+        header.map(escapeCsvCell).join(','),
+        ...report.movements.map((m, idx) => [
+          idx + 1,
+          m.log_date,
+          m.code,
+          m.name,
+          m.unit,
+          m.qty_in,
+          m.qty_out,
+          m.note || ''
+        ].map(escapeCsvCell).join(','))
+      ];
+    } else {
+      const header = ['ลำดับ', 'รหัสสินค้า', 'รายการสินค้า', 'หน่วย', 'ยอดยกมา ณ วันเริ่มต้น', 'รวมรับเข้า', 'รวมเบิกออก', 'คงเหลือ ณ วันสิ้นสุด', 'วันที่มีความเคลื่อนไหว'];
+      lines = [
+        header.map(escapeCsvCell).join(','),
+        ...report.items.map((item, idx) => [
+          idx + 1,
+          item.code,
+          item.name,
+          item.unit,
+          item.opening_balance,
+          item.total_in,
+          item.total_out,
+          item.closing_balance,
+          item.active_days
+        ].map(escapeCsvCell).join(','))
+      ];
+    }
+
+    const csvContent = '\uFEFF' + lines.join('\r\n') + '\r\n';
+    const filename = `housekeeping-report-${startDate}_to_${endDate}-${view}.csv`;
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

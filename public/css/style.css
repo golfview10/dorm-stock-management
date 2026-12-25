@@ -3662,6 +3662,7 @@ a.db-status-pill:hover .db-pill-chevron {
   .hk-date-bar,
   .hk-summary-strip,
   .hk-col-actions,
+  .hk-mode-tabs,
   .toast-container {
     display: none !important;
   }
@@ -3726,6 +3727,7 @@ a.db-status-pill:hover .db-pill-chevron {
     font-size: 9pt !important;
   }
   .hk-out-badge,
+  .hk-in-badge,
   .hk-closing-badge,
   .hk-closing-badge.is-zero {
     border: none !important;
@@ -3734,4 +3736,68 @@ a.db-status-pill:hover .db-pill-chevron {
     height: auto !important;
     padding: 0 !important;
   }
+}
+
+/* Housekeeping Report Mode Tabs & Badges */
+.hk-mode-tabs {
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+  padding: 0;
+  gap: 0.25rem;
+}
+
+.hk-preset-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.hk-range-sep {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.hk-in-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 28px;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  border: 1px solid transparent;
+}
+
+.hk-in-badge.has-in {
+  background: var(--accent-success-light);
+  color: var(--text-success);
+  border-color: var(--accent-success-border);
+}
+
+.hk-date-link-btn {
+  background: transparent;
+  border: none;
+  padding: 0.15rem 0.3rem;
+  border-radius: var(--radius-xs);
+  color: var(--text-accent);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  transition: background-color 0.12s ease, text-decoration-color 0.12s ease;
+}
+
+.hk-date-link-btn:hover {
+  background: var(--brand-primary-light);
+  text-decoration-color: currentColor;
 }
